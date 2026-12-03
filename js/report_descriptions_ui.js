@@ -84,10 +84,12 @@ function read(){
 }
 function renderDescription(step){
  const d=ensure();
- $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note+
- '<label for="mapoReportDescription"><strong>'+esc(step.reportLabel)+'</strong></label>'+
- '<textarea id="mapoReportDescription" rows="12" style="width:100%;min-height:240px;resize:vertical" placeholder="Escriba aquí la descripción que aparecerá en el informe Word...">'+esc(d[step.reportKey]||'')+'</textarea>';
- $('mapoReportDescription').addEventListener('input',read);bindHelp();
+ $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
+ if(window.MAPOTextTemplates)window.MAPOTextTemplates.mount($('formContainer'),step.reportKey,formData,step.reportKey);
+ else {
+ const area=document.createElement('textarea');area.id='mapoReportDescription';area.rows=12;area.style.width='100%';area.value=d[step.reportKey]||'';$('formContainer').append(area);area.addEventListener('input',read);
+ }
+ bindHelp();
 }
 function renderEquipment(){
  const d=ensure();d.equipos=d.equipos||[];
@@ -100,6 +102,7 @@ function renderEquipment(){
  '</td><td style="vertical-align:top;padding:8px;border:1px solid #ccc"><label>Marca / modelo<input type="text" style="width:100%" data-equipo-modelo="'+i+'" value="'+esc(eq.modelo||'')+'" placeholder="Marca y modelo"></label>'+
  '<button type="button" class="secondary" data-quitar-equipo="'+i+'">Eliminar fila</button></td></tr>').join('')+
  '</tbody></table></div><button type="button" class="secondary" id="anadirEquipoInforme">+ Añadir equipo</button><p id="equipoImageMessage" role="status"></p>'+renderHelpEquipment(d);
+ if(window.MAPOTextTemplates)window.MAPOTextTemplates.mount($('formContainer'),'equipos',formData);
  bindHelp();document.querySelectorAll('[data-help-type],[data-help-count],[data-help-def]').forEach(e=>e.addEventListener('input',read));$('addHelpEquipment').onclick=()=>{read();d.equiposAyudaDetalle=d.equiposAyudaDetalle||helpEquipmentTypes.map(tipo=>({tipo}));d.equiposAyudaDetalle.push({tipo:''});renderEquipment();};document.querySelectorAll('[data-help-remove]').forEach(b=>b.onclick=()=>{read();d.equiposAyudaDetalle.splice(Number(b.dataset.helpRemove),1);renderEquipment();});$('anadirEquipoInforme').onclick=()=>{read();d.equipos.push({modelo:'',imagen:''});renderEquipment();};
  document.querySelectorAll('[data-start-equipment]').forEach((b,i)=>b.onclick=()=>{$('anadirEquipoInforme').click();const field=document.querySelector(i===0?'[data-equipo-imagen]':'[data-equipo-modelo]');if(i===0)field?.click();else field?.focus();});
  document.querySelectorAll('[data-equipo-modelo]').forEach(e=>e.addEventListener('input',read));
@@ -145,6 +148,7 @@ function renderEquipment(){
 function renderMinorAidsScreen(){
  const d=ensure();
  $('formContainer').innerHTML='<div class="step-title-row"><h3>Ayudas menores disponibles</h3></div>'+note+renderMinorAids(d);
+ if(window.MAPOTextTemplates)window.MAPOTextTemplates.mount($('formContainer'),'menores',formData);
  bindMinorAids();
 }
 window.renderStep=function(){
