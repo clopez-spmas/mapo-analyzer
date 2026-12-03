@@ -29,7 +29,7 @@
       if(step.title==='Factor ambiente — baños'){
         out.push({i,t:'Baños para higiene (PMB)',d:'Registro de baños para higiene y ayudas para la higiene.',bathKind:'bath'});
         out.push({i,t:'Baños con WC (PMWC)',d:'Registro de baños con WC y sus condiciones ergonómicas.',bathKind:'wc'});
-      }else out.push({i,t:step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:descriptions[step.title]||'Datos de evaluación MAPO.'});
+      }else out.push({i,t:step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:descriptions[step.title]||'Datos de evaluación MAPO.'});
     });
     return out;
   }
