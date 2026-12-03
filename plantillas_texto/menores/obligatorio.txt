@@ -1,0 +1,1 @@
+Ayudas menores: {{listado_ayudas_menores}}.
