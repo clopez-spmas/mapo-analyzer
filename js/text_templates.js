@@ -16,7 +16,7 @@ async function load(key,kind){const path='plantillas_texto/'+key+'/'+kind+'.txt'
 function mount(host,key,f,legacyKey){
  const d=f.informeDescriptivo||(f.informeDescriptivo={}), records=d.textosModelo||(d.textosModelo={});
  const record=records[key]||(records[key]={texto:legacyKey?String(d[legacyKey]||''):'',revisado:false});
- const section=document.createElement('section');section.className='registry-card';section.style.marginTop='16px';
+ const section=document.createElement('section');section.dataset.textTemplate=key;section.className='registry-card';section.style.marginTop='16px';
  const title=document.createElement('h3');title.textContent='Descripción complementaria';
  const mandatory=document.createElement('div');mandatory.style.cssText='white-space:pre-wrap;background:#f1f5fa;padding:12px;border-radius:6px;margin-bottom:12px';mandatory.textContent='Cargando datos protegidos…';
  const area=document.createElement('textarea');area.rows=10;area.style.width='100%';area.value=record.texto;
@@ -28,7 +28,9 @@ function mount(host,key,f,legacyKey){
  area.addEventListener('input',save);check.addEventListener('change',()=>record.revisado=check.checked);
  button.onclick=async()=>{try{const model=await load(key,'modelo');if(area.value.trim()){status.textContent='El campo contiene texto. Para conservarlo, el modelo se añadirá al final.';area.value+='\n\n'+model.trim();}else area.value=model.trim();save();}catch(e){status.textContent=e.message;}};
  section.append(title,mandatory,button,area,label,status);host.append(section);
- load(key,'obligatorio').then(t=>{const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const result=resolve(t,values(f,forms.length?forms:[f]));mandatory.textContent=result.text||'Sin contenido mínimo configurado.';if(result.pending.length)mandatory.style.background='#fff3d6';}).catch(e=>{mandatory.textContent=e.message;});
+ let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const result=resolve(t,values(f,forms.length?forms:[f]));mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const signature=JSON.stringify(result);if(record.firma!==signature){record.revisado=false;check.checked=false;}record.firma=signature;}
+ load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{mandatory.textContent=e.message;});
+ host.addEventListener('change',refresh);host.addEventListener('input',refresh);
  return section;
 }
 window.MAPOTextTemplates={values,resolve,load,mount};
