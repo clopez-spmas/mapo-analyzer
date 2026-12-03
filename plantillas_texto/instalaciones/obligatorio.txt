@@ -1,0 +1,3 @@
+Habitaciones: {{habitaciones}}. Tipos: {{tipos_habitaciones}}. Camas: {{camas}}.
+Baños para higiene: {{banos_higiene}}.
+Baños con WC: {{banos_wc}}.
