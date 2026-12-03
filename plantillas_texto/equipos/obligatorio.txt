@@ -1,0 +1,1 @@
+Equipos de ayuda mayores: {{listado_ayudas_mayores}}.
