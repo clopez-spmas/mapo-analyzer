@@ -1,0 +1,5 @@
+Centro de trabajo: {{centro}}.
+Empresa: {{empresa}}.
+Dirección: {{direccion}}.
+Unidades evaluadas: {{unidades}}.
+Habitaciones registradas: {{habitaciones_estudio}}. Camas registradas: {{camas_estudio}}.
