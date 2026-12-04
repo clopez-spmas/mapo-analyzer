@@ -1,1 +1,5 @@
 Pacientes: {{pacientes}}. No autónomos: {{na}}. No colaboradores: {{nc}}. Parcialmente colaboradores: {{pc}}.
+
+Horarios de los turnos: {{horarios_turnos}}.
+Dotación presente por turno: {{dotacion_turnos}}.
+OP equivalente: {{op}}.
