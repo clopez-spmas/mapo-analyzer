@@ -1873,6 +1873,23 @@ function refreshFilename(){
  if(!input.value||input.value===input.dataset.defaultName)input.value=currentDefault;
  input.dataset.defaultName=currentDefault;
 }
+function showDescriptiveReview(host,review){
+ host.replaceChildren();
+ const steps={centro:0,instalaciones:1,organizacion:2,frecuencia:5,equipos:7,menores:9,sillas:11,formacion:14};
+ for(const [title,items] of [['Datos pendientes que impiden generar el informe',review.errors],['Contenidos pendientes de revisión',review.warnings]]){
+  if(!items.length)continue;
+  const heading=document.createElement('h4');heading.textContent=title;host.append(heading);
+  const groups=new Map();
+  for(const item of items){const key=item.unit+':'+item.key;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}
+  for(const group of groups.values()){
+   const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #ccd5df';
+   const list=document.createElement('ul');for(const item of group){const li=document.createElement('li');li.textContent=item.message;list.append(li);}
+   const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Abrir apartado';
+   btn.onclick=()=>{const item=group[0],mr=window.MAPOMultiRoom;if(!mr||mr.state.study!=='hospitalizacion'||!mr.state.rooms[item.unit])return;mr.switchRoom(item.unit);mr.openModule(steps[item.key]);const section=document.querySelector('[data-text-template="'+item.key+'"]');if(section){section.scrollIntoView({block:'start'});section.querySelector('textarea:not([hidden]),[contenteditable=true]')?.focus();}};
+   row.append(list,btn);host.append(row);
+  }
+ }
+}
 function createControls(){
  const host=document.getElementById('wordReportPanel');
  if(!host||document.getElementById('mapoGenerateWord'))return;
@@ -1880,6 +1897,7 @@ function createControls(){
  wrap.className='registry-card';wrap.id='mapoGenerateWord';
  wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><p class="small">Se guardará como documento .docx. Si su navegador permite elegir carpeta, se abrirá el selector de archivos; en otros navegadores se descargará con el nombre indicado en la carpeta de descargas configurada.</p><div class="actions"><button type="button" id="mapoDownloadWord">Elegir ubicación y guardar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
  host.appendChild(wrap);
+ const reviewPanel=document.createElement('div');reviewPanel.id='mapoDescriptiveReview';wrap.append(reviewPanel);
  const input=wrap.querySelector('#mapoWordFilename');
  const defaultName=()=>{
   const f=reportData().form||{};
@@ -1890,7 +1908,7 @@ function createControls(){
  refreshFilename();
  wrap.querySelector('#mapoDownloadWord').onclick=async()=>{
   const output=wrap.querySelector('#mapoWordFeedback'),button=wrap.querySelector('#mapoDownloadWord');
-  button.disabled=true;output.style.whiteSpace='pre-wrap';output.textContent='Preparando documento...';
+  reviewPanel.replaceChildren();button.disabled=true;output.style.whiteSpace='pre-wrap';output.textContent='Preparando documento...';
   try{
    let name=String(input.value||'').trim().replace(/[\\/:*?"<>|]/g,'_');
    if(!name)throw Error('Introduzca un nombre para el informe.');
@@ -1905,7 +1923,8 @@ function createControls(){
     const mr=window.MAPOMultiRoom;mr?.syncCurrentRoom?.();
     const forms=mr?.state?.rooms?.length?mr.state.rooms.map(room=>({...room.formData,unidad:room.name||room.formData?.unidad})):[reportData().form];
     const review=await window.MAPOTextTemplates.validate(forms);
-    if(review.errors.length)throw Error('Datos descriptivos pendientes:\n'+review.errors.map(x=>x.message).join('\n'));
+    showDescriptiveReview(reviewPanel,review);
+    if(review.errors.length)throw Error('Corrija los datos pendientes indicados debajo.');
     if(review.warnings.length&&!await window.MAPODialog.confirm('Hay textos descriptivos sin revisar:\n'+review.warnings.map(x=>x.message).join('\n')+'\n\n¿Desea generar el informe de todas formas?')){output.textContent='Generación cancelada. Revise los apartados indicados.';return;}
    }
    const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});
