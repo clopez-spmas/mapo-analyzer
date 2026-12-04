@@ -27,6 +27,11 @@ function draw(selectSimulation=false){
  html+='<div class="actions mapo-sequence-navigation"><button type="button" class="secondary" id="planPrevious">Anterior</button><button type="button" class="secondary" id="planNext">Siguiente</button></div>';
  host.innerHTML=html;
  host.querySelectorAll('[data-plan-field],[data-plan-meta]').forEach(e=>e.addEventListener('input',capture));
+ if(window.MAPOTextTemplates?.richEditor)host.querySelectorAll('textarea[data-plan-field="medida"]').forEach(area=>{
+  const measure=p.medidas[Number(area.dataset.planIndex)];
+  const rich=window.MAPOTextTemplates.richEditor(area,()=>{measure.medida=area.value;measure.medidaHtml=area.dataset.richHtml||'';window.MAPOCloseGuard?.markDirty();});
+  rich.setText(measure.medida||'',measure.medidaHtml);area.after(rich.wrapper);
+ });
  const redraw=()=>{capture();draw(false);};
  host.querySelector('#planAdd').onclick=()=>{capture();p.medidas.push({});draw(false);};
  host.querySelectorAll('[data-plan-remove]').forEach(e=>e.onclick=()=>{capture();p.medidas.splice(Number(e.dataset.planRemove),1);draw(false);});
