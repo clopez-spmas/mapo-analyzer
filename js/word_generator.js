@@ -1889,7 +1889,7 @@ function createControls(){
  refreshFilename();
  wrap.querySelector('#mapoDownloadWord').onclick=async()=>{
   const output=wrap.querySelector('#mapoWordFeedback'),button=wrap.querySelector('#mapoDownloadWord');
-  button.disabled=true;output.textContent='Preparando documento...';
+  button.disabled=true;output.style.whiteSpace='pre-wrap';output.textContent='Preparando documento...';
   try{
    let name=String(input.value||'').trim().replace(/[\\/:*?"<>|]/g,'_');
    if(!name)throw Error('Introduzca un nombre para el informe.');
@@ -1899,6 +1899,13 @@ function createControls(){
     try{
      handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Documento de Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]});
     }catch(e){if(e?.name==='AbortError'){output.textContent='Guardado cancelado.';return;}throw e;}
+   }
+   if(window.MAPOTextTemplates){
+    const mr=window.MAPOMultiRoom;mr?.syncCurrentRoom?.();
+    const forms=mr?.state?.rooms?.length?mr.state.rooms.map(room=>({...room.formData,unidad:room.name||room.formData?.unidad})):[reportData().form];
+    const review=await window.MAPOTextTemplates.validate(forms);
+    if(review.errors.length)throw Error('Datos descriptivos pendientes:\n'+review.errors.map(x=>x.message).join('\n'));
+    if(review.warnings.length&&!await window.MAPODialog.confirm('Hay textos descriptivos sin revisar:\n'+review.warnings.map(x=>x.message).join('\n')+'\n\n¿Desea generar el informe de todas formas?')){output.textContent='Generación cancelada. Revise los apartados indicados.';return;}
    }
    const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});
    if(!response.ok)throw Error('La plantilla oficial no está disponible en la carpeta plantillas/ del programa.');
