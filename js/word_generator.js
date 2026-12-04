@@ -1630,11 +1630,36 @@ async function descriptiveBlocks(f,forms=[f]){
  }
  return out;
 }
+async function insertDescriptivePhotos(zip,xml,f){
+ const records=f.informeDescriptivo?.textosModelo||{};
+ const relPath='word/_rels/document.xml.rels';let rels=await zip.file(relPath).async('string'),ct=await zip.file('[Content_Types].xml').async('string');
+ let id=20000;
+ const drawing=(rel,id,cx,cy)=>'<w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="Foto equipo '+id+'"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Equipo"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+rel+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>';
+ for(const key of ['instalaciones','equipos','menores','sillas']){
+  const photos=records[key]?.fotos||[];if(!photos.length)continue;
+  const marker='<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>';if(!xml.includes(marker))throw Error('No se encuentra la ubicación de las fotografías de '+key);
+  let block='';
+  for(const photo of photos){
+   const m=/^data:image\/jpeg;base64,([A-Za-z0-9+/=\s]+)$/.exec(photo.imagen||'');if(!m)throw Error('Fotografía no válida en '+key);
+   while(rels.includes('Id="rId'+id+'"')||xml.includes('id="'+id+'"'))id++;
+   const rel='rId'+id,filename='mapo_descriptiva_'+id+'.jpeg';
+   zip.file('word/media/'+filename,m[1].replace(/\s/g,''),{base64:true});
+   rels=rels.replace('</Relationships>','<Relationship Id="'+rel+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+filename+'"/></Relationships>');
+   const [w,h]=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([img.naturalWidth,img.naturalHeight]);img.onerror=()=>reject(Error('No se puede leer una fotografía de '+key));img.src=photo.imagen;});
+   const scale=Math.min(4800000/w,3200000/h);
+   block+='<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/></w:pPr><w:r>'+drawing(rel,id++,Math.round(w*scale),Math.round(h*scale))+'</w:r></w:p><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">'+xesc(photo.pie||'')+'</w:t></w:r></w:p>';
+  }
+  xml=xml.replace(marker,block);
+ }
+ if(!/Extension="jpeg"/i.test(ct))ct=ct.replace('</Types>','<Default Extension="jpeg" ContentType="image/jpeg"/></Types>');
+ zip.file(relPath,rels);zip.file('[Content_Types].xml',ct);return xml;
+}
 async function insertDescriptiveBlocks(xml,f){
  const blocks=await descriptiveBlocks(f);
  const markers={organizacion:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
  const headings={menores:/^(?:ayudas menores|factor ayudas menores)\b/i,sillas:/^(?:sillas de ruedas|factor sillas de ruedas)\b/i};
- for(const [key,block] of Object.entries(blocks)){
+ for(const [key,content] of Object.entries(blocks)){
+  const block=content+((f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'');
   if(key==='centro'||!block)continue;
   const paragraphs=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)];
   const plain=p=>[...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join('').trim();
@@ -1667,6 +1692,8 @@ async function generate(template,providedData,keepPlanning=false){
 });
 
  xml=await insertDescriptiveBlocks(xml,f);
+ xml=await insertDescriptivePhotos(zip,xml,f);
+ if(!keepPlanning){const center=(await descriptiveBlocks(f)).centro;if(center){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción general del centro.');xml=xml.slice(0,marker.index)+'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Descripción general del centro</w:t></w:r></w:p>'+center+xml.slice(marker.index);}}
  xml=replaceScalarMarkers(xml,f,r);
  xml=replaceConclusionsSummary(xml,r);
  xml=selectRiskConclusion(xml,r);
@@ -1703,7 +1730,7 @@ async function generate(template,providedData,keepPlanning=false){
 }
 async function generateStudy(template){
  const mr=window.MAPOMultiRoom,rooms=mr?.state?.rooms||[];
- if(rooms.length<=1)return generate(template);
+ if(rooms.length<=1){mr?.syncCurrentRoom?.();return generate(template);}
  mr.syncCurrentRoom();
  const valid=rooms.map((room,i)=>{
   const form={...(room.formData||{}),unidad:room.name||room.formData?.unidad||'Unidad '+(i+1)};
