@@ -1,0 +1,1 @@
+La unidad {{unidad}} dispone de {{habitaciones}} habitaciones y {{camas}} camas.
