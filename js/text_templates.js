@@ -50,6 +50,22 @@ function mountPhotos(host,record){
  function render(){rows.replaceChildren();for(const photo of photos){const row=document.createElement('div');row.style.cssText='display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #ccd5df;border-radius:6px';const img=document.createElement('img');if(/^data:image\/(jpeg|png|webp);base64,/i.test(photo.imagen||''))img.src=photo.imagen;img.alt='Fotografía de la unidad';img.style.cssText='max-width:100%;max-height:240px;object-fit:contain';const caption=document.createElement('textarea');caption.rows=2;caption.placeholder='Pie de foto: describa lo que se observa';caption.setAttribute('aria-label','Pie de foto');caption.value=photo.pie||'';caption.oninput=()=>{photo.pie=caption.value;dirty();};const change=document.createElement('button');change.type='button';change.textContent='Cambiar imagen';const input=document.createElement('input');input.type='file';input.accept=picker.accept;input.hidden=true;change.onclick=()=>input.click();input.onchange=()=>ingest(input.files,photo);const remove=document.createElement('button');remove.type='button';remove.textContent='Eliminar fotografía';remove.onclick=async()=>{if(!await window.MAPODialog?.confirm('¿Eliminar esta fotografía?'))return;const i=photos.indexOf(photo);if(i>=0)photos.splice(i,1);dirty();render();};row.append(img,caption,change,input,remove);rows.append(row);}}
  add.onclick=()=>picker.click();picker.onchange=()=>{ingest([...picker.files]);picker.value='';};drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();ingest([...e.dataTransfer.files]);};panel.append(title,drop,add,picker,rows,status);host.append(panel);render();
 }
+const sectionNames={centro:'Descripción general del centro',organizacion:'Factores organizativos',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
+function signature(required,record,vals){return JSON.stringify([required,resolve(record.texto||'',vals),record.html||'',record.fotos||[],record.justificaciones||{}]);}
+async function validate(forms){
+ const errors=[],warnings=[];
+ for(let i=0;i<forms.length;i++){
+  const f=forms[i],records=f.informeDescriptivo?.textosModelo||{},vals=values(f,forms);
+  for(const key of Object.keys(sectionNames)){
+   if(key==='centro'&&i!==0)continue;
+   const record=records[key]||{},where=(key==='centro'?'Centro':f.unidad||'Unidad '+(i+1))+' / '+sectionNames[key];
+   const required=resolve(await load(key,'obligatorio'),vals),optional=resolve(record.texto||'',vals);
+   for(const k of new Set([...required.pending,...optional.pending]))errors.push({unit:i,key,variable:k,message:where+': '+k+' pendiente.'});
+   if((record.texto||record.html||(record.fotos||[]).length)&&(!record.revisado||record.firma!==signature(required,record,vals)))warnings.push({unit:i,key,message:where+': contenido sin revisar o modificado desde la revisión.'});
+  }
+ }
+ return {errors,warnings};
+}
 function mount(host,key,f,legacyKey){
  const d=f.informeDescriptivo||(f.informeDescriptivo={}), records=d.textosModelo||(d.textosModelo={});
  const record=records[key]||(records[key]={texto:legacyKey?String(d[legacyKey]||''):'',revisado:false});
@@ -62,14 +78,14 @@ function mount(host,key,f,legacyKey){
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
  const label=document.createElement('label');label.append(check,document.createTextNode(' Marcar texto como revisado'));
  function save(){record.texto=area.value;record.html=area.dataset.richHtml||'';record.revisado=false;check.checked=false;if(legacyKey)d[legacyKey]=area.value;}
- const rich=richEditor(area,save,values(f));rich.setText(record.texto,record.html);area.addEventListener('input',save);check.addEventListener('change',()=>record.revisado=check.checked);
+ const rich=richEditor(area,save,values(f));rich.setText(record.texto,record.html);area.addEventListener('input',save);check.addEventListener('change',()=>{refresh();record.revisado=check.checked;window.MAPOCloseGuard?.markDirty();});
  button.onclick=async()=>{try{const model=await load(key,'modelo');if(area.value.trim()){status.textContent='El campo contiene texto. Para conservarlo, el modelo se añadirá al final.';area.value+='\n\n'+model.trim();}else area.value=model.trim();rich.setText(area.value);area.dataset.richHtml='';save();}catch(e){status.textContent=e.message;}};
  section.append(title,mandatory,button,area,rich.wrapper,label,status);host.append(section);
  if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record);
- let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const result=resolve(t,values(f,forms.length?forms:[f]));mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const signature=JSON.stringify(result);if(record.firma!==signature){record.revisado=false;check.checked=false;}record.firma=signature;}
+ let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const result=resolve(t,values(f,forms.length?forms:[f]));mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const sig=signature(result,record,values(f,forms.length?forms:[f]));if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;}
  load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{mandatory.textContent=e.message;});
  section.addEventListener('change',refresh);section.addEventListener('input',refresh);
  return section;
 }
-window.MAPOTextTemplates={values,resolve,load,mount,richEditor};
+window.MAPOTextTemplates={values,resolve,load,mount,richEditor,validate};
 })();
