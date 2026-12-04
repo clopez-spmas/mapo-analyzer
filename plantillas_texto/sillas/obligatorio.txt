@@ -1,1 +1,1 @@
-
+Sillas de ruedas registradas: {{listado_sillas_ruedas}}.
