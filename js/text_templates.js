@@ -26,7 +26,21 @@ const dotacion=presence&&shifts.every(k=>known(presence[k]))?shifts.map((k,i)=>s
 const numeric=v=>known(v)?Number(v):null;
 const hygiene=f.ayudasHigiene||{},hygieneLabels={camillaDucha:'Camilla para la ducha',baneraErgonomica:'Bañera ergonómica',duchaErgonomica:'Ducha ergonómica',elevadorBanera:'Elevador para bañera fija'};
 const hygieneItems=[...Object.entries(hygieneLabels).map(([k,t])=>({tipo:t,numero:hygiene[k]?.presencia===false?0:hygiene[k]?.presencia===true?hygiene[k]?.numero:null})),...(f.ayudasHigieneAdicionales||[]).map(x=>({tipo:x.descripcion,numero:x.presencia===false?0:x.presencia===true?x.numero:null}))];
+const bool=v=>v===true||/^(sí|si|yes)$/i.test(String(v))?true:v===false||/^no$/i.test(String(v))?false:null;
+const answer=v=>bool(v)===null?null:bool(v)?'Sí':'No';
+const roomExtras=(f.roomTypes||[]).map(x=>({...x,...Object.fromEntries(['observations','bedHeight','sideRails','doorWidth','noWheels'].map(k=>[k,bool(x[k])]))}));
+const beds=f.camasRegulablesInforme;
+const bedDetails=Array.isArray(beds)&&beds.length&&beds.every(x=>known(x.numero)&&(Number(x.numero)===0||String(x.descripcion||'').trim()))?beds.filter(x=>Number(x.numero)>0).map(x=>x.descripcion+' ('+x.numero+'): '+[['electrica','Regulación eléctrica'],['pedal','Accionamiento mediante pedal'],['manual','Regulación manual']].map(([k,l])=>l+': '+(answer(x[k])??'Sin registrar')).concat('Nodos: '+(known(x.nodos)?x.nodos:'Sin registrar')).join('; ')).join('\n')||'Ninguna unidad registrada':null;
 return {
+caracteristicas_camas_regulables:bedDetails,
+deficiencias_habitaciones_complementarias:deficiencies(roomExtras,'description','units',[['observations','Obstáculos fijos'],['bedHeight','Altura de cama fija'],['sideRails','Barras laterales inadecuadas'],['doorWidth','Puerta inferior a 85 cm'],['noWheels','Cama sin ruedas']]),
+entrenamiento_equipos:answer(f.ff_entrenamiento_equipos),
+material_informativo:answer(f.ff_material_informativo),
+curso_adecuado:answer(f.ff_curso),
+cobertura_formacion:known(f.ff_cobertura)&&Number(f.ff_cobertura)<=100?Number(f.ff_cobertura):null,
+formacion_menos_dos_anos:answer(f.ff_antiguedad),
+verificacion_eficacia:answer(f.ff_eficacia),
+criterio_informacion_ff:answer(f.ff_informacion),
 deficiencias_habitaciones:deficiencies(f.roomTypes,'description','units',[['between','Espacio cama-cama/cama-pared inferior a 90 cm'],['foot','Espacio libre a los pies de cama inferior a 120 cm'],['bedSection','Levantamiento manual de una sección de la cama'],['underbed','Espacio cama-suelo inferior a 15 cm'],['chairHeight','Altura del asiento del sillón inferior a 50 cm']]),
 deficiencias_banos_higiene:deficiencies(f.bathTypes,'description','units',[['space','Espacio insuficiente para ayudas'],['door','Puerta inferior a 85 cm'],['obstacles','Obstáculos fijos']]),
 deficiencias_banos_wc:deficiencies(f.wcTypes,'description','units',[['space','Espacio insuficiente para silla de ruedas'],['height','Altura del WC inadecuada'],['bar','Barra lateral ausente o inadecuada'],['door','Puerta inferior a 85 cm'],['lateral','Espacio lateral inferior a 80 cm']]),
