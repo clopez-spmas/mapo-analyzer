@@ -1,7 +1,7 @@
 /* Motor descriptivo independiente del cálculo MAPO. */
 (function(){
 'use strict';
-const known=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0;
+const known=v=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Number(v)>=0;
 const sum=(a)=>a.length&&a.every(known)?a.reduce((s,v)=>s+Number(v),0):null;
 const list=(a,k,n)=>Array.isArray(a)&&a.length&&a.every(x=>known(x[n])&&(Number(x[n])===0||String(x[k]||'').trim()))?a.filter(x=>Number(x[n])>0).map(x=>x[n]+' × '+x[k]).join('; ')||'Ninguno registrado':null;
 const labels={sabana:'Sábana deslizante',tabla:'Tabla deslizante',cinturon:'Cinturón ergonómico',rollbord:'ROLLBORD',gruaActiva:'Grúa de bipedestación'};
@@ -51,6 +51,8 @@ function mountPhotos(host,record){
  add.onclick=()=>picker.click();picker.onchange=()=>{ingest([...picker.files]);picker.value='';};drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();ingest([...e.dataTransfer.files]);};panel.append(title,drop,add,picker,rows,status);host.append(panel);render();
 }
 const sectionNames={centro:'Descripción general del centro',organizacion:'Factores organizativos',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
+const justifiable=new Set(['banos_higiene','banos_wc','camas_regulables','horas_formacion']);
+function justifiedValues(vals,record){const out={...vals};for(const [k,v] of Object.entries(record.justificaciones||{}))if(justifiable.has(k)&&Object.hasOwn(out,k)&&out[k]==null&&typeof v==='string'&&v.trim())out[k]='No procede ('+v.trim()+')';return out;}
 function signature(required,record,vals){return JSON.stringify([required,resolve(record.texto||'',vals),record.html||'',record.fotos||[],record.justificaciones||{}]);}
 async function validate(forms){
  const errors=[],warnings=[];
@@ -59,9 +61,9 @@ async function validate(forms){
   for(const key of Object.keys(sectionNames)){
    if(key==='centro'&&i!==0)continue;
    const record=records[key]||{},where=(key==='centro'?'Centro':f.unidad||'Unidad '+(i+1))+' / '+sectionNames[key];
-   const required=resolve(await load(key,'obligatorio'),vals),optional=resolve(record.texto||'',vals);
+   const effective=justifiedValues(vals,record),required=resolve(await load(key,'obligatorio'),effective),optional=resolve(record.texto||'',effective);
    for(const k of new Set([...required.pending,...optional.pending]))errors.push({unit:i,key,variable:k,message:where+': '+k+' pendiente.'});
-   if((record.texto||record.html||(record.fotos||[]).length)&&(!record.revisado||record.firma!==signature(required,record,vals)))warnings.push({unit:i,key,message:where+': contenido sin revisar o modificado desde la revisión.'});
+   if((record.texto||record.html||(record.fotos||[]).length)&&(!record.revisado||record.firma!==signature(required,record,effective)))warnings.push({unit:i,key,message:where+': contenido sin revisar o modificado desde la revisión.'});
   }
  }
  return {errors,warnings};
@@ -82,10 +84,11 @@ function mount(host,key,f,legacyKey){
  button.onclick=async()=>{try{const model=await load(key,'modelo');if(area.value.trim()){status.textContent='El campo contiene texto. Para conservarlo, el modelo se añadirá al final.';area.value+='\n\n'+model.trim();}else area.value=model.trim();rich.setText(area.value);area.dataset.richHtml='';save();}catch(e){status.textContent=e.message;}};
  section.append(title,mandatory,button,area,rich.wrapper,label,status);host.append(section);
  if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record);
- let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const result=resolve(t,values(f,forms.length?forms:[f]));mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const sig=signature(result,record,values(f,forms.length?forms:[f]));if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;}
+ const reasons=document.createElement('div');section.insertBefore(reasons,button);
+ let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const raw=values(f,forms.length?forms:[f]),effective=justifiedValues(raw,record),result=resolve(t,effective);const candidates=[...new Set([...resolve(t,raw).pending,...resolve(record.texto||'',raw).pending])].filter(k=>justifiable.has(k));const fingerprint=candidates.join('|');if(reasons.dataset.keys!==fingerprint){reasons.dataset.keys=fingerprint;reasons.replaceChildren();for(const k of candidates){const row=document.createElement('label');row.textContent='Justificación de no aplicación: '+k;const input=document.createElement('textarea');input.rows=2;input.placeholder='Solo si realmente no procede; no utilizar para datos desconocidos.';input.value=record.justificaciones?.[k]||'';input.oninput=()=>{(record.justificaciones||(record.justificaciones={}))[k]=input.value;record.revisado=false;check.checked=false;window.MAPOCloseGuard?.markDirty();refresh();};row.append(input);reasons.append(row);}}mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const sig=signature(result,record,effective);if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;}
  load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{mandatory.textContent=e.message;});
  section.addEventListener('change',refresh);section.addEventListener('input',refresh);
  return section;
 }
-window.MAPOTextTemplates={values,resolve,load,mount,richEditor,validate};
+window.MAPOTextTemplates={values,resolve,load,mount,richEditor,validate,justifiedValues};
 })();
