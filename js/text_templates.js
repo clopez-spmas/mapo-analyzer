@@ -69,10 +69,12 @@ async function validate(forms){
  return {errors,warnings};
 }
 function mount(host,key,f,legacyKey){
- const d=f.informeDescriptivo||(f.informeDescriptivo={}), records=d.textosModelo||(d.textosModelo={});
+ const mr=window.MAPOMultiRoom?.state;
+ const owner=key==='centro'&&mr?.rooms?.length&&mr.active!==0?(mr.rooms[0].formData||(mr.rooms[0].formData={})):f;
+ const d=owner.informeDescriptivo||(owner.informeDescriptivo={}), records=d.textosModelo||(d.textosModelo={});
  const record=records[key]||(records[key]={texto:legacyKey?String(d[legacyKey]||''):'',revisado:false});
  const section=document.createElement('section');section.dataset.textTemplate=key;section.className='registry-card';section.style.marginTop='16px';
- const title=document.createElement('h3');title.textContent=key==='centro'?'Descripción general del centro':'Descripción complementaria';
+ const title=document.createElement('h3');title.textContent=key==='centro'?'Descripción general del centro (común a todas las unidades)':'Descripción complementaria';
  const mandatory=document.createElement('div');mandatory.style.cssText='white-space:pre-wrap;background:#f1f5fa;padding:12px;border-radius:6px;margin-bottom:12px';mandatory.textContent='Cargando datos protegidos…';
  const area=document.createElement('textarea');area.rows=10;area.style.width='100%';area.value=record.texto;
  const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Cargar texto modelo';
@@ -85,9 +87,11 @@ function mount(host,key,f,legacyKey){
  section.append(title,mandatory,button,area,rich.wrapper,label,status);host.append(section);
  if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record);
  const reasons=document.createElement('div');section.insertBefore(reasons,button);
- let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const raw=values(f,forms.length?forms:[f]),effective=justifiedValues(raw,record),result=resolve(t,effective);const candidates=[...new Set([...resolve(t,raw).pending,...resolve(record.texto||'',raw).pending])].filter(k=>justifiable.has(k));const fingerprint=candidates.join('|');if(reasons.dataset.keys!==fingerprint){reasons.dataset.keys=fingerprint;reasons.replaceChildren();for(const k of candidates){const row=document.createElement('label');row.textContent='Justificación de no aplicación: '+k;const input=document.createElement('textarea');input.rows=2;input.placeholder='Solo si realmente no procede; no utilizar para datos desconocidos.';input.value=record.justificaciones?.[k]||'';input.oninput=()=>{(record.justificaciones||(record.justificaciones={}))[k]=input.value;record.revisado=false;check.checked=false;window.MAPOCloseGuard?.markDirty();refresh();};row.append(input);reasons.append(row);}}mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const sig=signature(result,record,effective);if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;}
+ let mandatoryTemplate=null;function refresh(){if(mandatoryTemplate===null)return;const t=mandatoryTemplate;const forms=(window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});const raw=values(key==='centro'?(forms[0]||owner):f,forms.length?forms:[f]),effective=justifiedValues(raw,record),result=resolve(t,effective);const candidates=[...new Set([...resolve(t,raw).pending,...resolve(record.texto||'',raw).pending])].filter(k=>justifiable.has(k));const fingerprint=candidates.join('|');if(reasons.dataset.keys!==fingerprint){reasons.dataset.keys=fingerprint;reasons.replaceChildren();for(const k of candidates){const row=document.createElement('label');row.textContent='Justificación de no aplicación: '+k;const input=document.createElement('textarea');input.rows=2;input.placeholder='Solo si realmente no procede; no utilizar para datos desconocidos.';input.value=record.justificaciones?.[k]||'';input.oninput=()=>{(record.justificaciones||(record.justificaciones={}))[k]=input.value;record.revisado=false;check.checked=false;window.MAPOCloseGuard?.markDirty();refresh();};row.append(input);reasons.append(row);}}mandatory.textContent=result.text||'Sin contenido mínimo configurado.';mandatory.style.background=result.pending.length?'#fff3d6':'#f1f5fa';const sig=signature(result,record,effective);if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;}
  load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{mandatory.textContent=e.message;});
  section.addEventListener('change',refresh);section.addEventListener('input',refresh);
+ if(key==='centro'){const notice=document.createElement('p');notice.className='small';notice.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';title.after(notice);}
+
  return section;
 }
 window.MAPOTextTemplates={values,resolve,load,mount,richEditor,validate,justifiedValues};
