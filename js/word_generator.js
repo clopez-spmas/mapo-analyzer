@@ -1613,11 +1613,12 @@ function preserveWordWhitespace(xml){
 async function descriptiveBlocks(f,forms=[f]){
  const engine=window.MAPOTextTemplates,records=f.informeDescriptivo?.textosModelo||{},out={};
  if(!engine)return out;
- const vals=engine.values(f,forms);
+ const rawValues=engine.values(f,forms);
  const run=(text,b=false,i=false)=>'<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/>'+(b?'<w:b/>':'')+(i?'<w:i/>':'')+'</w:rPr>'+String(text).split(/\r?\n/).map(t=>'<w:t xml:space="preserve">'+xesc(t)+'</w:t>').join('<w:br/>')+'</w:r>';
  const para=content=>'<w:p><w:pPr><w:jc w:val="left"/></w:pPr>'+content+'</w:p>';
  for(const [key,record] of Object.entries(records)){
   if(!['centro','organizacion','frecuencia','instalaciones','equipos','menores','sillas','formacion'].includes(key))continue;
+  const vals=engine.justifiedValues(rawValues,record);
   const required=engine.resolve(await engine.load(key,'obligatorio'),vals).text;
   let block=required?para(run(required)):'';
   if(record.html){
