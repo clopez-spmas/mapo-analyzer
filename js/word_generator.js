@@ -1628,7 +1628,7 @@ async function descriptiveBlocks(f,forms=[f]){
  const run=(text,b=false,i=false)=>'<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/>'+(b?'<w:b/>':'')+(i?'<w:i/>':'')+'</w:rPr>'+String(text).split(/\r?\n/).map(t=>'<w:t xml:space="preserve">'+xesc(t)+'</w:t>').join('<w:br/>')+'</w:r>';
  const para=content=>'<w:p><w:pPr><w:jc w:val="left"/></w:pPr>'+content+'</w:p>';
  for(const [key,record] of Object.entries(records)){
-  if(!['centro','organizacion','frecuencia','instalaciones','equipos','menores','sillas','formacion'].includes(key))continue;
+  if(!['centro','unidad','organizacion','frecuencia','instalaciones','equipos','menores','sillas','formacion'].includes(key))continue;
   const vals=engine.justifiedValues(rawValues,record);
   const required=engine.resolve(await engine.load(key,'obligatorio'),vals).text;
   let block=required?para(run(required)):'';
@@ -1672,7 +1672,7 @@ async function insertDescriptiveBlocks(xml,f){
  const headings={menores:/^(?:ayudas menores|factor ayudas menores)\b/i,sillas:/^(?:sillas de ruedas|factor sillas de ruedas)\b/i};
  for(const [key,content] of Object.entries(blocks)){
   const block=content+((f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'');
-  if(key==='centro'||!block)continue;
+  if(key==='centro'||key==='unidad'||!block)continue;
   const paragraphs=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)];
   const plain=p=>[...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join('').trim();
   const marker=markers[key]&&paragraphs.find(p=>plain(p[0])==='{'+markers[key]+'}');
@@ -1706,6 +1706,7 @@ async function generate(template,providedData,keepPlanning=false){
  xml=await insertDescriptiveBlocks(xml,f);
  xml=await insertDescriptivePhotos(zip,xml,f);
  if(!keepPlanning){const center=(await descriptiveBlocks(f)).centro;if(center){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción general del centro.');xml=xml.slice(0,marker.index)+'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Descripción general del centro</w:t></w:r></w:p>'+center+xml.slice(marker.index);}}
+ const unitDescription=(await descriptiveBlocks(f)).unidad;if(unitDescription){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción de la unidad.');xml=xml.slice(0,marker.index)+unitDescription+xml.slice(marker.index);}
  xml=replaceScalarMarkers(xml,f,r);
  xml=replaceConclusionsSummary(xml,r);
  xml=selectRiskConclusion(xml,r);
@@ -1886,7 +1887,7 @@ function refreshFilename(){
 }
 function showDescriptiveReview(host,review){
  host.replaceChildren();
- const steps={centro:0,instalaciones:1,organizacion:2,frecuencia:5,equipos:7,menores:9,sillas:11,formacion:14};
+ const steps={unidad:0,centro:0,instalaciones:1,organizacion:2,frecuencia:5,equipos:7,menores:9,sillas:11,formacion:14};
  for(const [title,items] of [['Datos pendientes que impiden generar el informe',review.errors],['Contenidos pendientes de revisión',review.warnings]]){
   if(!items.length)continue;
   const heading=document.createElement('h4');heading.textContent=title;host.append(heading);
