@@ -1,1 +1,2 @@
-
+Movilizaciones registradas por turno:
+{{movilizaciones_turnos}}
