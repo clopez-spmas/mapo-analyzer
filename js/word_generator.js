@@ -555,13 +555,13 @@ function fillOriginalTables(xml,f,r){
   set(t,1,3,f.centroTrabajo||'');
   set(t,1,5,europeanDate(f.fecha));
   set(t,2,1,f.unidad||'');
-  const measures=(f.planificacionPreventiva?.medidas||[]).map(x=>String(x.medida||'').trim()).filter(Boolean);
+  const measures=(f.planificacionPreventiva?.medidas||[]).filter(x=>String(x.medida||'').trim());
   if(measures.length){
    const example=rr[4],end=rr[5]||null;
    measures.forEach((value,i)=>{
     const row=i===0?example:example.cloneNode(true);
     if(i>0){t.insertBefore(row,end);fill(cells(row)[0],'');}
-    fill(cells(row)[2],value);
+    const target=cells(row)[2];if(value.medidaHtml){for(const p of elements(target,'p'))target.removeChild(p);for(const p of measureParagraphs(doc,value,'20'))target.appendChild(p);}else fill(target,value.medida);
    });
   }
   clearMarker(x.p);
@@ -743,8 +743,19 @@ function replaceAcknowledgement(xml,f){
  return new XMLSerializer().serializeToString(doc);
 }
 
+function measureParagraphs(doc,measure,size='22'){
+ const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',make=k=>doc.createElementNS(ns,'w:'+k);
+ const run=(text,b=false,i=false)=>{const r=make('r'),pr=make('rPr'),font=make('rFonts'),sz=make('sz');font.setAttributeNS(ns,'w:ascii','Arial');font.setAttributeNS(ns,'w:hAnsi','Arial');sz.setAttributeNS(ns,'w:val',size);pr.append(font,sz);if(b)pr.append(make('b'));if(i)pr.append(make('i'));r.append(pr);String(text).split(/\r?\n/).forEach((line,j)=>{if(j)r.append(make('br'));const t=make('t');t.setAttribute('xml:space','preserve');t.textContent=line;r.append(t);});return r;};
+ const p=()=>{const el=make('p'),pr=make('pPr'),jc=make('jc');jc.setAttributeNS(ns,'w:val','left');pr.append(jc);el.append(pr);return el;};
+ const out=[];let current=p();
+ const flush=()=>{if(current.children.length>1){out.push(current);current=p();}};
+ function walk(n,b=false,i=false){if(n.nodeType===3){current.append(run(n.textContent,b,i));return;}if(n.nodeType!==1)return;const tag=n.tagName;if(['SCRIPT','STYLE','IMG'].includes(tag))return;if(tag==='BR'){const r=make('r');r.append(make('br'));current.append(r);return;}if(tag==='UL'||tag==='OL'){flush();Array.from(n.children).filter(c=>c.tagName==='LI').forEach((li,j)=>{current.append(run(tag==='OL'?(j+1)+'. ':'• '));Array.from(li.childNodes).forEach(c=>walk(c,b,i));flush();});return;}const block=['P','DIV'].includes(tag);if(block)flush();Array.from(n.childNodes).forEach(c=>walk(c,b||['B','STRONG'].includes(tag),i||['I','EM'].includes(tag)));if(block)flush();}
+ if(measure.medidaHtml){const html=new DOMParser().parseFromString(measure.medidaHtml,'text/html');Array.from(html.body.childNodes).forEach(n=>walk(n));}
+ else current.append(run(measure.medida||''));
+ flush();if(!out.length){current.append(run(measure.medida||''));flush();}return out;
+}
 function insertPreventiveBullets(xml,f){
- const measures=(f.planificacionPreventiva?.medidas||[]).map(m=>String(m.medida||'').trim()).filter(Boolean);
+ const measures=(f.planificacionPreventiva?.medidas||[]).filter(m=>String(m.medida||'').trim());
  const doc=new DOMParser().parseFromString(xml,'application/xml');
  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const paragraphs=Array.from(doc.getElementsByTagNameNS(ns,'p'));
@@ -768,9 +779,9 @@ function insertPreventiveBullets(xml,f){
   };
   const symbol=doc.createElementNS(ns,'w:r'),bullet=doc.createElementNS(ns,'w:t');
   styleRun(symbol);bullet.textContent='●  ';bullet.setAttribute('xml:space','preserve');symbol.appendChild(bullet);p.appendChild(symbol);
-  const run=doc.createElementNS(ns,'w:r');styleRun(run);
-  const t=doc.createElementNS(ns,'w:t');t.textContent=measure;t.setAttribute('xml:space','preserve');run.appendChild(t);p.appendChild(run);
+  const formatted=measureParagraphs(doc,measure);for(const n of Array.from(formatted[0].children))if(n.localName==='r')p.appendChild(n);
   cursor.parentNode.insertBefore(p,cursor.nextSibling);cursor=p;
+  for(const next of formatted.slice(1)){cursor.parentNode.insertBefore(next,cursor.nextSibling);cursor=next;}
  }
  return new XMLSerializer().serializeToString(doc);
 }
