@@ -24,6 +24,9 @@ const horarios=schedule?.shifts&&shifts.every(k=>schedule.shifts[k]?.start&&sche
 const presence=f.presenceByShift;
 const dotacion=presence&&shifts.every(k=>known(presence[k]))?shifts.map((k,i)=>shiftNames[i]+': '+presence[k]).join('; '):null;
 const numeric=v=>known(v)?Number(v):null;
+const count=v=>known(v)&&Number.isSafeInteger(Number(v))?Number(v):null;
+const enfermeria=count(f.auxEnfermeria),geriatria=count(f.auxGeriatria),otros=count(f.otrosTrabajadoresMMP==null||f.otrosTrabajadoresMMP===''?0:f.otrosTrabajadoresMMP),limitacion=count(f.personalLimitacionMMP);
+const workersTotal=[enfermeria,geriatria,otros].every(v=>v!==null)?enfermeria+geriatria+otros:null;
 const hygiene=f.ayudasHigiene||{},hygieneLabels={camillaDucha:'Camilla para la ducha',baneraErgonomica:'Bañera ergonómica',duchaErgonomica:'Ducha ergonómica',elevadorBanera:'Elevador para bañera fija'};
 const hygieneItems=[...Object.entries(hygieneLabels).map(([k,t])=>({tipo:t,numero:hygiene[k]?.presencia===false?0:hygiene[k]?.presencia===true?hygiene[k]?.numero:null})),...(f.ayudasHigieneAdicionales||[]).map(x=>({tipo:x.descripcion,numero:x.presencia===false?0:x.presencia===true?x.numero:null}))];
 const bool=v=>v===true||/^(sí|si|yes)$/i.test(String(v))?true:v===false||/^no$/i.test(String(v))?false:null;
@@ -32,6 +35,11 @@ const roomExtras=(f.roomTypes||[]).map(x=>({...x,...Object.fromEntries(['observa
 const beds=f.camasRegulablesInforme;
 const bedDetails=Array.isArray(beds)&&beds.length&&beds.every(x=>known(x.numero)&&(Number(x.numero)===0||String(x.descripcion||'').trim()))?beds.filter(x=>Number(x.numero)>0).map(x=>x.descripcion+' ('+x.numero+'): '+[['electrica','Regulación eléctrica'],['pedal','Accionamiento mediante pedal'],['manual','Regulación manual']].map(([k,l])=>l+': '+(answer(x[k])??'Sin registrar')).concat('Nodos: '+(known(x.nodos)?x.nodos:'Sin registrar')).join('; ')).join('\n')||'Ninguna unidad registrada':null;
 return {
+auxiliares_enfermeria:enfermeria,
+auxiliares_geriatria:geriatria,
+otros_trabajadores_mmp:otros,
+trabajadores_movilizacion:workersTotal,
+trabajadores_limitacion:limitacion,
 caracteristicas_camas_regulables:bedDetails,
 deficiencias_habitaciones_complementarias:deficiencies(roomExtras,'description','units',[['observations','Obstáculos fijos'],['bedHeight','Altura de cama fija'],['sideRails','Barras laterales inadecuadas'],['doorWidth','Puerta inferior a 85 cm'],['noWheels','Cama sin ruedas']]),
 entrenamiento_equipos:answer(f.ff_entrenamiento_equipos),
