@@ -27,6 +27,21 @@ const numeric=v=>known(v)?Number(v):null;
 const count=v=>known(v)&&Number.isSafeInteger(Number(v))?Number(v):null;
 const enfermeria=count(f.auxEnfermeria),geriatria=count(f.auxGeriatria),otros=count(f.otrosTrabajadoresMMP==null||f.otrosTrabajadoresMMP===''?0:f.otrosTrabajadoresMMP),limitacion=count(f.personalLimitacionMMP);
 const workersTotal=[enfermeria,geriatria,otros].every(v=>v!==null)?enfermeria+geriatria+otros:null;
+// Los horarios tienen filas de reserva vacías. Sumar personas, sin ponderar horas ni días.
+function schedulePeople(rows){
+ if(!Array.isArray(rows))return null;
+ let total=0;
+ for(const r of rows){
+  if(!r||typeof r!=='object')return null;
+  const empty=r.people==null||r.people==='';
+  if(empty&&!r.start&&!r.end&&!String(r.label||'').trim())continue;
+  const n=count(r.people);
+  if(n===null)return null;
+  total+=n;
+ }
+ return Number.isSafeInteger(total)?total:null;
+}
+const personalCompleto=schedulePeople(schedule?.full),personalParcial=schedulePeople(schedule?.partial);
 const hygiene=f.ayudasHigiene||{},hygieneLabels={camillaDucha:'Camilla para la ducha',baneraErgonomica:'Bañera ergonómica',duchaErgonomica:'Ducha ergonómica',elevadorBanera:'Elevador para bañera fija'};
 const hygieneItems=[...Object.entries(hygieneLabels).map(([k,t])=>({tipo:t,numero:hygiene[k]?.presencia===false?0:hygiene[k]?.presencia===true?hygiene[k]?.numero:null})),...(f.ayudasHigieneAdicionales||[]).map(x=>({tipo:x.descripcion,numero:x.presencia===false?0:x.presencia===true?x.numero:null}))];
 const bool=v=>v===true||/^(sí|si|yes)$/i.test(String(v))?true:v===false||/^no$/i.test(String(v))?false:null;
@@ -39,6 +54,8 @@ auxiliares_enfermeria:enfermeria,
 auxiliares_geriatria:geriatria,
 otros_trabajadores_mmp:otros,
 trabajadores_movilizacion:workersTotal,
+personal_jornada_completa:personalCompleto,
+personal_jornada_parcial:personalParcial,
 trabajadores_limitacion:limitacion,
 caracteristicas_camas_regulables:bedDetails,
 deficiencias_habitaciones_complementarias:deficiencies(roomExtras,'description','units',[['observations','Obstáculos fijos'],['bedHeight','Altura de cama fija'],['sideRails','Barras laterales inadecuadas'],['doorWidth','Puerta inferior a 85 cm'],['noWheels','Cama sin ruedas']]),
