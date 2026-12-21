@@ -124,7 +124,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
      await expect(details).toBeVisible();
      await expect(details).not.toHaveAttribute('open','');
     }else{
-     await expect(section.getByRole('heading',{name:'Redacción obligatoria del técnico'})).toBeVisible();
+     await expect(section.getByRole('heading',{name:'Complete este apartado. El texto introducido se incorporará automáticamente al informe Word.'})).toBeVisible();
      await expect(section.locator('details').filter({hasText:'Consultar texto automático del informe'})).toHaveCount(0);
     }
    }
@@ -432,7 +432,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  expect(await page.evaluate(()=>window.formData.informeDescriptivo.textosModelo.equipos.fotos)).toEqual([]);
  await page.screenshot({path:info.outputPath('fotos-equipos.png'),fullPage:true});
  await page.locator('#directAccess').click();
- for(const [module,key] of [['Ayudas menores disponibles','menores'],['Factor de sillas de ruedas (FC)','sillas']]){
+ for(const [module,key] of [['Ayudas menores disponibles','menores'],['Sillas de ruedas (FC)','sillas']]){
   await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:module})}).click();
   const grid=page.locator('[data-photo-kind="'+key+'"]'),empty=grid.locator('[data-photo-empty]');
   await expect(grid).toBeVisible();
