@@ -100,18 +100,13 @@ async function load(key,kind){
  }
  const path='plantillas_texto/'+key+'/'+kind+'.txt';if(!cache.has(path)){const response=await fetch(path,{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar '+path);cache.set(path,(await response.text()).trim());}return cache.get(path);}
 function richEditor(area,onSave,variables){
- const wrapper=document.createElement('div'),bar=document.createElement('div'),edit=document.createElement('div');
- bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';
+ const wrapper=document.createElement('div'),edit=document.createElement('div');
  edit.contentEditable='true';edit.setAttribute('role','textbox');edit.setAttribute('aria-multiline','true');edit.style.cssText='min-height:180px;border:1px solid #aab8c5;border-radius:6px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere';
  function clean(html){const doc=new DOMParser().parseFromString(html,'text/html');const allowed=new Set(['B','STRONG','I','EM','P','DIV','BR','UL','OL','LI']);for(const e of [...doc.body.querySelectorAll('*')]){if(!allowed.has(e.tagName)){e.replaceWith(document.createTextNode(e.textContent||''));continue;}for(const a of [...e.attributes])e.removeAttribute(a.name);}return doc.body.innerHTML;}
  function sync(){area.value=edit.innerText;area.dataset.richHtml=clean(edit.innerHTML);onSave();}
  function setText(text,html){if(html)edit.innerHTML=clean(html);else edit.textContent=text||'';}
- function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='secondary';b.addEventListener('mousedown',e=>e.preventDefault());b.onclick=fn;bar.append(b);}
- for(const [label,cmd] of [['Negrita','bold'],['Cursiva','italic'],['Viñetas','insertUnorderedList'],['Numeración','insertOrderedList'],['Deshacer','undo'],['Rehacer','redo']])button(label,()=>{edit.focus();document.execCommand(cmd,false,null);sync();});
- button('Ampliar',()=>{edit.style.minHeight=edit.style.minHeight==='420px'?'180px':'420px';});
- if(variables){const select=document.createElement('select');select.setAttribute('aria-label','Variable automática');select.append(new Option('Seleccionar variable',''));for(const k of Object.keys(variables))select.append(new Option(k,k));bar.append(select);button('Insertar variable',()=>{if(!select.value)return;edit.focus();document.execCommand('insertText',false,'{{'+select.value+'}}');sync();});}
  edit.addEventListener('input',sync);edit.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));sync();});
- area.hidden=true;wrapper.append(bar,edit);return {wrapper,setText,appendText(text){if(edit.innerText.trim()){edit.append(document.createElement('br'),document.createElement('br'));}edit.append(document.createTextNode(text));sync();}};
+ area.hidden=true;wrapper.append(edit);return {wrapper,setText,appendText(text){if(edit.innerText.trim()){edit.append(document.createElement('br'),document.createElement('br'));}edit.append(document.createTextNode(text));sync();}};
 }
 function mountPhotos(host,record){
  const photos=record.fotos||(record.fotos=[]);
