@@ -124,11 +124,18 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  await page.locator('#roomSetupNext').click();
  await page.locator('.dashboard-card').filter({hasText:'Instalaciones'}).click();
  const section=page.locator('[data-text-template="instalaciones"]');
+ const empty=section.locator('[data-photo-empty]');
+ await expect(empty).toBeVisible();
+ const left=await empty.locator('[data-photo-image]').boundingBox(),right=await empty.locator('[data-photo-caption]').boundingBox();
+ expect(left.x+left.width).toBeLessThanOrEqual(right.x+1);
+ await empty.getByRole('textbox').fill('Pie antes de cargar');
+ await page.screenshot({path:info.outputPath('instalaciones-sin-fotos.png'),fullPage:true});
  const chooser=page.waitForEvent('filechooser');
  await section.getByRole('button',{name:'+ Añadir fotografía',exact:true}).click();
  await (await chooser).setFiles({name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
  const row=section.locator('[data-photo-row]').first();
  await expect(row).toBeVisible();
+ await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Pie antes de cargar');
  await row.getByRole('textbox',{name:'Pie de foto'}).fill('Fotografía de prueba');
  const a=await row.locator('[data-photo-image]').boundingBox(),b=await row.locator('[data-photo-caption]').boundingBox();
  expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
