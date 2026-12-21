@@ -115,3 +115,23 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
   expect(errors).toEqual([]);
  });
 }
+
+test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
+ await page.goto('https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('1');
+ await page.locator('[data-room-name="0"]').fill('Centro de prueba');
+ await page.locator('#roomSetupNext').click();
+ await page.locator('.dashboard-card').filter({hasText:'Instalaciones'}).click();
+ const section=page.locator('[data-text-template="instalaciones"]');
+ const chooser=page.waitForEvent('filechooser');
+ await section.getByRole('button',{name:'+ Añadir fotografía',exact:true}).click();
+ await (await chooser).setFiles({name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
+ const row=section.locator('[data-photo-row]').first();
+ await expect(row).toBeVisible();
+ await row.getByRole('textbox',{name:'Pie de foto'}).fill('Fotografía de prueba');
+ const a=await row.locator('[data-photo-image]').boundingBox(),b=await row.locator('[data-photo-caption]').boundingBox();
+ expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
+ expect(Math.abs(a.y-b.y)).toBeLessThan(2);
+ await page.screenshot({path:info.outputPath('instalaciones-fotos.png'),fullPage:true});
+});
