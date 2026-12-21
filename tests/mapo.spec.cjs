@@ -27,6 +27,10 @@ for(const units of [1,2]){
   await help.click();await expect(message).toBeHidden();
   await show.click();
   await expect(center.getByText('Planta tercera',{exact:false})).toBeVisible();
+  await expect(center.getByText('Planta tercera',{exact:false})).toHaveText(/^Se trata de un edificio/);
+  await expect(help).toHaveClass('help-trigger');
+  await expect(message).toHaveClass('help-popover');
+  await expect(help.locator('..')).toHaveClass('step-title-row');
   await expect(center.getByRole('button',{name:'Copiar texto modelo'})).toBeVisible();
   await expect(host.locator('[data-text-template="instalaciones"]').getByText('Consultar texto automático del informe (datos del estudio)',{exact:true})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('descripciones.png'),fullPage:true});
