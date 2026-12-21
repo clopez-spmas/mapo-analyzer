@@ -38,3 +38,26 @@ for(const units of [1,2]){
  });
 }
 test.use({screenshot:'only-on-failure',trace:'retain-on-failure'});
+
+for(const units of [1,2]){
+ test('Recorrido real con '+units+' unidades',async({page},info)=>{
+  await page.goto('https://clopez-spmas.github.io/mapo-analyzer/');
+  await page.locator('[data-study="hospitalizacion"]').click();
+  await page.locator('#roomCount').fill(String(units));
+  for(let i=0;i<units;i++)await page.locator('[data-room-name="'+i+'"]').fill('Planta '+(i+1));
+  await page.locator('#roomSetupNext').click();
+  await page.locator('.dashboard-card').filter({hasText:units===1?'Descripción del centro':'Descripción del centro y de la unidad'}).click();
+  const center=page.locator('#formContainer [data-text-template="'+(units===1?'centro_unico':'centro')+'"]');
+  await expect(center).toBeVisible();
+  await expect(page.locator('#formContainer [data-text-template="unidad"]')).toHaveCount(units===1?0:1);
+  const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
+  const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
+  await expect(message).toBeHidden();
+  await help.click();await expect(message).toBeVisible();
+  await page.screenshot({path:info.outputPath('ayuda-real.png'),fullPage:true});
+  await help.click();await expect(message).toBeHidden();
+  await center.getByRole('button',{name:'Mostrar texto modelo',exact:true}).click();
+  await expect(center.getByText('Planta tercera',{exact:false})).toHaveText(/^Se trata de un edificio/);
+  await page.screenshot({path:info.outputPath('modelo-real.png'),fullPage:true});
+ });
+}
