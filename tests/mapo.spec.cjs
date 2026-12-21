@@ -86,17 +86,32 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
 
    if(await page.locator('[data-patient-help="colaborador"]').count()){
     const expected={"colaborador":["Paciente que en las operaciones de movilización se levanta o se mueve sólo parcialmente.","Es aquel que conserva cierta capacidad motora que le permite participar activamente en su movilización, aunque requiere ayuda física del personal asistencial.","Paciente capaz de apoyar los pies y soportar parte de su peso durante una transferencia.","Paciente capaz de incorporarse parcialmente, pero que necesita ayuda para levantarse de la cama.","Paciente que puede utilizar sus extremidades superiores para ayudarse durante una transferencia."],"noColaborador":["Paciente que en las operaciones de movilización debe ser levantado completamente.","Es aquel que no puede proporcionar una ayuda física efectiva durante su movilización, por lo que requiere un levantamiento total por parte del personal asistencial o mediante equipos de ayuda.","Paciente encamado sin capacidad para sostener su propio peso.","Paciente con parálisis que impide colaborar físicamente en las transferencias.","Paciente que, debido a su deterioro cognitivo, no es capaz de colaborar de forma efectiva en la movilización."]};
+    const grid=page.locator('.patient-five-grid');
+    const cardLayout=()=>grid.locator(':scope > .patient-card').evaluateAll(cards=>cards.map(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight]));
+    const original=await cardLayout();
     for(const [id,copy] of Object.entries(expected)){
      const trigger=page.locator('[data-patient-help="'+id+'"]');
      const box=page.locator('#patientHelp_'+id);
      await expect(box).toBeHidden();
      await trigger.click();
      await expect(box).toBeVisible();
+     expect(await box.evaluate(e=>e.matches(':modal'))).toBeTruthy();
+     expect(await cardLayout()).toEqual(original);
+     const bounds=await box.boundingBox();
+     expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.y).toBeGreaterThanOrEqual(0);
+     expect(bounds.x+bounds.width).toBeLessThanOrEqual(viewport.width+1);expect(bounds.y+bounds.height).toBeLessThanOrEqual(viewport.height+1);
      await expect(box.locator('p')).toHaveText(copy.slice(0,2));
      await expect(box.locator('strong')).toHaveText('Ejemplos:');
      await expect(box.locator('li')).toHaveText(copy.slice(2));
      await page.screenshot({path:info.outputPath('pacientes-ayuda-'+id+'.png'),fullPage:true});
-     await trigger.click();await expect(box).toBeHidden();
+     if(id==='colaborador')await box.getByRole('button',{name:'Cerrar ayuda'}).click();else await page.keyboard.press('Escape');
+     await expect(box).toBeHidden();expect(await cardLayout()).toEqual(original);
+    }
+    for(const [triggerId,boxId] of [['[data-patient-general]','patientGeneralHelp'],['[data-patient-help="autonomo"]','patientHelp_autonomo'],['[data-patient-help="encamado"]','patientHelp_encamado']]){
+     const box=page.locator('#'+boxId);
+     await page.locator(triggerId).click();await expect(box).toBeVisible();
+     expect(await cardLayout()).toEqual(original);
+     await box.getByRole('button',{name:'Cerrar ayuda'}).click();await expect(box).toBeHidden();
     }
    }
    const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});
