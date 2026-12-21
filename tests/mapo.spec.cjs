@@ -224,3 +224,31 @@ test('Perfiles de pacientes: selección múltiple y persistencia',async({page},i
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
+
+test('Versión publicada: recupera HTML antiguo automáticamente',async({page})=>{
+ const base=process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/';
+ const response=await page.request.get(new URL('version.json',base).href);
+ expect(response.ok()).toBeTruthy();
+ const {version}=await response.json();
+ expect(version).toMatch(/^[a-f0-9]{40}$/);
+ let simulated=false;
+ await page.route('**/*',async route=>{
+  const request=route.request();
+  if(!simulated&&request.isNavigationRequest()&&request.url()===base){
+   simulated=true;
+   const response=await route.fetch();
+   const body=(await response.text()).replace('name="mapo-version" content="'+version+'"','name="mapo-version" content="'+'0'.repeat(40)+'"');
+   await route.fulfill({response,body});
+  }else await route.continue();
+ });
+ await page.goto(base);
+ await expect.poll(()=>new URL(page.url()).searchParams.get('mapo_v')).toBe(version);
+ await expect(page.locator('[data-study="hospitalizacion"]')).toBeVisible();
+ expect(simulated).toBeTruthy();
+ await expect(page.locator('meta[name="mapo-version"]')).toHaveAttribute('content',version);
+ const assets=await page.locator('script[src^="js/"],link[href^="css/"]').evaluateAll(els=>els.map(e=>new URL(e.src||e.href).searchParams.get('v')));
+ expect(assets.length).toBeGreaterThan(30);
+ expect(assets.every(v=>v===version)).toBeTruthy();
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await expect(page.locator('#roomCount')).toBeVisible();
+});
