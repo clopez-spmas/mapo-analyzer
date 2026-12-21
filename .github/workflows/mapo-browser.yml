@@ -23,7 +23,7 @@ jobs:
       - name: Esperar publicacion del JavaScript del commit
         run: |
           for i in $(seq 1 36); do
-            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js; then exit 0; fi
+            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/app.js -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js; then exit 0; fi
             sleep 10
           done
           echo 'El JavaScript publicado no coincide con el repositorio'
