@@ -690,3 +690,22 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
   }else await expect(page.locator('[data-bath-height-help]')).toHaveCount(0);
  }
 });
+
+
+test('Habitaciones: únicamente ayuda de espacio entre camas',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('1');
+ await page.locator('[data-room-name="0"]').fill('Centro de prueba');
+ await page.locator('#roomSetupNext').click();
+ await page.locator('.dashboard-card').filter({hasText:'Habitaciones (PMH)'}).click();
+ await page.locator('[data-radd="room"]').click();
+ const card=page.locator('.registry-card').last();
+ await expect(card.locator('[data-rhelp]')).toHaveCount(1);
+ const help=card.locator('[data-rhelp="room_between"]');
+ await help.click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog).toContainText('Debe haber espacio a ambos lados de la cama. Se entiende que una ayuda técnica (por ejemplo, grúa) puede acceder por un lado, pero las condiciones ergonómicas de su manejo no son aceptables en la mayoría de las situaciones. Para colocar arnés, ajustar cinchas, centrar o girar al paciente y recolocarlo hay que acceder desde ambos lados de la cama. Desde un solo lado, se asume mayor carga biomecánica.');
+ await dialog.getByRole('button',{name:'Aceptar'}).click();
+ await expect(dialog).toHaveCount(0);
+});
