@@ -3,7 +3,7 @@ for(const units of [1,2]){
  test('Descripciones con '+units+' unidades',async({page},info)=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('https://clopez-spmas.github.io/mapo-analyzer/',{waitUntil:'load'});
+  await page.goto((process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/'),{waitUntil:'load'});
   await page.waitForFunction(()=>window.MAPOTextTemplates && window.MAPOMultiRoom);
   await page.evaluate(n=>{
    const state=window.MAPOMultiRoom.state;
@@ -42,7 +42,7 @@ test.use({screenshot:'only-on-failure',trace:'retain-on-failure'});
 
 for(const units of [1,2]){
  test('Recorrido real con '+units+' unidades',async({page},info)=>{
-  await page.goto('https://clopez-spmas.github.io/mapo-analyzer/');
+  await page.goto((process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/'));
   await page.locator('[data-study="hospitalizacion"]').click();
   await page.locator('#roomCount').fill(String(units));
   for(let i=0;i<units;i++)await page.locator('[data-room-name="'+i+'"]').fill('Planta '+(i+1));
@@ -68,7 +68,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
   test.setTimeout(120000);
   await page.setViewportSize(viewport);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('https://clopez-spmas.github.io/mapo-analyzer/');
+  await page.goto((process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/'));
   await page.locator('[data-study="hospitalizacion"]').click();
   await page.locator('#roomCount').fill('1');
   await page.locator('[data-room-name="0"]').fill('Centro de prueba');
@@ -118,7 +118,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
 }
 
 test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
- await page.goto('https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.goto((process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/'));
  await page.locator('[data-study="hospitalizacion"]').click();
  await page.locator('#roomCount').fill('1');
  await page.locator('[data-room-name="0"]').fill('Centro de prueba');
