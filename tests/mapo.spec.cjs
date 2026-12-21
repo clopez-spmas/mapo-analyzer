@@ -455,3 +455,93 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  for(const [i,value] of ['Grúa modelo A','Foto complementaria guardada','Descripción pendiente guardada'].entries())await expect(eq.getByRole('textbox',{name:'Marca / modelo'}).nth(i)).toHaveValue(value);
  await expect(page.locator('.mapo-photo-grid')).toHaveCount(1);
 });
+
+
+// Recorre todas las entradas reales del panel, incluidas las dos pantallas de baños.
+for(const units of [1,2]){
+ test('Auditoría de títulos y texto automático: '+units+' unidades',async({page})=>{
+  test.setTimeout(120000);
+  await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+  await page.locator('[data-study="hospitalizacion"]').click();
+  await page.locator('#roomCount').fill(String(units));
+  for(let i=0;i<units;i++)await page.locator('[data-room-name="'+i+'"]').fill('Planta '+(i+1));
+  await page.locator('#roomSetupNext').click();
+  const host=page.locator('#formContainer'),cards=page.locator('.dashboard-card[data-dashboard-step]');
+  const summary='Consultar texto automático del informe';
+  const expectedKeys=new Set(units===1?['centro_unico','frecuencia']:['centro','unidad','frecuencia']);
+  for(let unit=0;unit<units;unit++){
+   if(unit)await page.locator('#roomSelector').selectOption(String(unit));
+   await expect(cards).toHaveCount(17);
+   const seen=new Set(),sectionsSeen=new Set();
+   for(let i=0;i<17;i++){
+    const name=await cards.nth(i).locator('strong').innerText();
+    seen.add(name);
+    await cards.nth(i).click();
+    await expect(host).toBeVisible();
+    await expect(host.locator('.dashboard-grid')).toHaveCount(0);
+    // Esperar incluso las plantillas sin texto automático antes de verificar su ausencia.
+    const sections=await host.locator('[data-text-template]').all();
+    for(const section of sections){
+     const key=await section.getAttribute('data-text-template');
+     sectionsSeen.add(key);
+     await expect(section).toHaveAttribute('data-automatic-text-ready','true');
+     const details=section.locator('details').filter({hasText:summary});
+     if(expectedKeys.has(key)){
+      await expect(details).toHaveCount(1);
+      await expect(details.locator('summary')).toBeVisible();
+      await details.locator('summary').click();
+      const generated=await details.locator(':scope > div').evaluateAll(nodes=>nodes.filter(e=>!e.hidden).map(e=>e.textContent.trim()).filter(Boolean));
+      expect(generated.length,key).toBeGreaterThan(0);
+      await details.locator('summary').click();
+     }else await expect(details).toHaveCount(0);
+    }
+    await expect(host.locator('details').filter({hasText:summary})).toHaveCount(sections.length?await host.locator('[data-text-template]').evaluateAll((els,keys)=>els.filter(e=>keys.includes(e.dataset.textTemplate)).length,[...expectedKeys]):0);
+    // No repetir el título superior en otro encabezado de la misma pantalla.
+    const headings=await host.locator('h2:visible,h3:visible,h4:visible').allTextContents();
+    const normalize=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+    for(const title of headings.filter(s=>!/^Redacción |^Fotografías$/i.test(s.trim()))){
+     expect(headings.filter(s=>normalize(s)===normalize(title)).length,name+' / '+title).toBe(1);
+    }
+    if(await host.locator('.bath-screen-header').count()){
+     await expect(host.locator('.bath-registry-context')).not.toContainText('Tipo de registro:');
+     await expect(host.locator('.bath-screen-header h3')).toHaveCount(1);
+    }
+    if(name.includes('Descripción del centro')){
+     await expect(host.locator(':scope > .step-title-row > h3')).toHaveCount(1);
+     if(units===2){
+      await expect(host.getByRole('heading',{name:'Descripción general del centro',exact:true})).toHaveCount(1);
+      await expect(host.getByRole('heading',{name:/Descripción específica de la unidad/})).toHaveCount(1);
+     }
+    }
+    await page.locator('#directAccess').click();
+    await expect(cards.first()).toBeVisible();
+   }
+   expect(seen.size).toBe(17);
+   expect([...sectionsSeen].sort()).toEqual((units===1?['centro_unico','frecuencia','instalaciones','equipos','menores','sillas','formacion']:['centro','unidad','frecuencia','instalaciones','equipos','menores','sillas','formacion']).sort());
+  }
+ });
+}
+
+test('Pantallas de resultados, simulación, planificación e informe: encabezados únicos',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('[data-room-name="0"]').fill('Centro de prueba');
+ await page.locator('#roomSetupNext').click();
+ await page.evaluate(()=>{
+  // Datos de prueba para acceder a las pantallas posteriores, no una evaluación real.
+  Object.assign(formData,{op:4,nc:2,pc:3});
+  lastResult={mapo:1.25,nivel:'Irrelevante',fs:1,fa:1,fc:1,famb:1,ff:1,taskTotals:{}};
+  const room=window.MAPOMultiRoom.state.rooms[0];
+  Object.assign(room.formData,formData);room.lastResult=lastResult;
+ });
+ for(const [kind,id] of [['result','result'],['simulation','mapoSimulation'],['planning','planningPanel'],['word','wordReportPanel']]){
+  await page.locator('[data-result-screen="'+kind+'"]').click();
+  const panel=page.locator('#'+id);
+  await expect(panel).toBeVisible();
+  const headings=(await panel.locator('h2:visible,h3:visible,h4:visible').allTextContents()).map(s=>s.trim().replace(/\s+/g,' ').toLowerCase());
+  expect(headings.length,kind).toBeGreaterThan(0);
+  expect(new Set(headings).size,kind).toBe(headings.length);
+  await expect(panel.locator('details').filter({hasText:'Consultar texto automático del informe'})).toHaveCount(0);
+  await page.evaluate(()=>window.MAPOResultScreens.backToAccess());
+ }
+});
