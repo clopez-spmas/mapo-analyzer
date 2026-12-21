@@ -667,6 +667,16 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
    await dialog.getByRole('button',{name:'Aceptar'}).click();
    await expect(dialog).toHaveCount(0);
    expect(await heightField.evaluate(geometry)).toEqual(heightBefore);
+   const bar=page.locator('[data-bath-bar-help]').first();
+   await expect(bar).toBeVisible();
+   await bar.scrollIntoViewIfNeeded();
+   const barField=bar.locator('../..'),barBefore=await barField.evaluate(geometry);
+   await bar.click();
+   await expect(dialog).toBeVisible();
+   await expect(dialog).toContainText('La inadecuación de la barra de apoyo puede deberse a su ausencia, a que sea fija (no abatible o extraíble) o a que su altura o distancia al WC dificulten la movilización del paciente.');
+   await dialog.getByRole('button',{name:'Aceptar'}).click();
+   await expect(dialog).toHaveCount(0);
+   expect(await barField.evaluate(geometry)).toEqual(barBefore);
   }else await expect(page.locator('[data-bath-height-help]')).toHaveCount(0);
  }
 });
