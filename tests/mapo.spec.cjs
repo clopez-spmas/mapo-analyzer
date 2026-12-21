@@ -129,7 +129,13 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  await expect(empty).toBeVisible();
  const left=await empty.locator('[data-photo-image]').boundingBox(),right=await empty.locator('[data-photo-caption]').boundingBox();
  expect(left.x+left.width).toBeLessThanOrEqual(right.x+1);
- await empty.getByRole('textbox').fill('Pie antes de cargar');
+ const field=empty.getByRole('textbox');
+ await expect.poll(async()=>{const a=await empty.locator('[data-photo-image]').boundingBox(),b=await field.boundingBox();return Math.abs(a.height-b.height)<3&&Math.abs(a.width-b.width)<3;}).toBeTruthy();
+ const initial=(await field.boundingBox()).height;
+ await field.fill(Array(30).fill('Descripción de las instalaciones y espacio disponible.').join('\n'));
+ await expect.poll(async()=>(await field.boundingBox()).height).toBeGreaterThan(initial);
+ await expect.poll(()=>field.evaluate(e=>e.scrollHeight<=e.clientHeight+1)).toBeTruthy();
+ await field.fill('Pie antes de cargar');
  await page.screenshot({path:info.outputPath('instalaciones-sin-fotos.png'),fullPage:true});
  const chooser=page.waitForEvent('filechooser');
  await section.getByRole('button',{name:'+ Añadir fotografía',exact:true}).click();
