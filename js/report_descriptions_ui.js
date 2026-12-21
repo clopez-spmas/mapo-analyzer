@@ -61,7 +61,7 @@ function helpChoice(id,i,value,label){
 }
 function renderHelpEquipment(d){
  const entries=d.equiposAyudaDetalle||helpEquipmentTypes.map(tipo=>({tipo}));
- return '<section class="registry-card" style="margin-top:24px"><h3>Equipos de ayuda — ficha de inspección</h3><p>Datos descriptivos. No modifican FS ni FA.</p><div style="overflow-x:auto"><table class="mapo-help-inspection" style="min-width:850px;width:100%;border-collapse:collapse"><thead><tr><th>Descripción del equipo</th><th>Nº de equipos</th>'+helpDeficiencies.map(x=>'<th>'+esc(x[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'+entries.map((e,i)=>'<tr><td><input type="text" data-help-type="'+i+'" value="'+esc(e.tipo||'')+'" aria-label="Descripción del equipo"></td><td><input style="width:85px" type="number" min="0" step="1" data-help-count="'+i+'" value="'+esc(e.numero??'')+'" aria-label="Número de equipos"></td>'+helpDeficiencies.map(([key,label])=>'<td>'+helpChoice(key,i,e[key],label)+'</td>').join('')+'<td><button type="button" class="secondary" data-help-remove="'+i+'">Eliminar</button></td></tr>').join('')+'</tbody></table></div><button type="button" class="secondary" id="addHelpEquipment">+ Añadir equipo</button><div style="margin-top:12px"><label>¿Existe un lugar para almacenar el equipamiento? '+helpChoice('almacen',-1,d.almacenEquipos,'Almacenamiento de equipos')+'</label></div><div><label>¿Hay espacio suficiente para almacenar equipos de nueva adquisición? '+helpChoice('espacio',-1,d.espacioNuevosEquipos,'Espacio para nuevos equipos')+'</label></div></section>';
+ return '<section class="registry-card" style="margin-top:24px"><h3>Equipos de ayuda mayores — ficha de inspección</h3><p>Datos descriptivos. No modifican FS ni FA.</p><div style="overflow-x:auto"><table class="mapo-help-inspection" style="min-width:850px;width:100%;border-collapse:collapse"><thead><tr><th>Descripción del equipo</th><th>Nº de equipos</th>'+helpDeficiencies.map(x=>'<th>'+esc(x[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'+entries.map((e,i)=>'<tr><td><input type="text" data-help-type="'+i+'" value="'+esc(e.tipo||'')+'" aria-label="Descripción del equipo"></td><td><input style="width:85px" type="number" min="0" step="1" data-help-count="'+i+'" value="'+esc(e.numero??'')+'" aria-label="Número de equipos"></td>'+helpDeficiencies.map(([key,label])=>'<td>'+helpChoice(key,i,e[key],label)+'</td>').join('')+'<td><button type="button" class="secondary" data-help-remove="'+i+'">Eliminar</button></td></tr>').join('')+'</tbody></table></div><button type="button" class="secondary" id="addHelpEquipment">+ Añadir equipo</button><div style="margin-top:12px"><label>¿Existe un lugar para almacenar el equipamiento? '+helpChoice('almacen',-1,d.almacenEquipos,'Almacenamiento de equipos')+'</label></div><div><label>¿Hay espacio suficiente para almacenar equipos de nueva adquisición? '+helpChoice('espacio',-1,d.espacioNuevosEquipos,'Espacio para nuevos equipos')+'</label></div></section>';
 }
 function readHelpEquipment(d){
  const elements=document.querySelectorAll('[data-help-type]');
@@ -98,9 +98,24 @@ function renderDescription(step){
  }
  bindHelp();
 }
+// Los estudios anteriores podían contener una segunda galería de equipos mayores.
+ // Conservar sus fotografías y sus textos en el registro superior, sin duplicados exactos.
+function consolidateMajorEquipmentPhotos(d){
+ const record=d.textosModelo?.equipos;
+ d.equipos=Array.isArray(d.equipos)?d.equipos:[];
+ if(!record)return;
+ const old=Array.isArray(record.fotos)?record.fotos:[];
+ const append=(modelo,imagen)=>{
+  if(!modelo&&!imagen)return;
+  if(!d.equipos.some(e=>String(e?.modelo||'')===modelo&&String(e?.imagen||'')===imagen))d.equipos.push({modelo,imagen});
+ };
+ for(const photo of old)append(String(photo?.pie||''),String(photo?.imagen||''));
+ if(record.piePendiente)append(String(record.piePendiente),'');
+ if(old.length||record.piePendiente){record.fotos=[];delete record.piePendiente;window.MAPOCloseGuard?.markDirty();}
+}
 function renderEquipment(){
- const d=ensure();d.equipos=d.equipos||[];
- $('formContainer').innerHTML='<div class="step-title-row"><h3>Equipos de ayuda disponibles</h3>'+helpMarkup('equipos')+'</div>'+note+
+ const d=ensure();consolidateMajorEquipmentPhotos(d);
+ $('formContainer').innerHTML='<div class="step-title-row"><h3>Equipos de ayuda mayores</h3>'+helpMarkup('equipos')+'</div>'+note+
  '<p>Registre cada equipo en la tabla de dos columnas. Incluya la imagen y la marca/modelo de cada equipo. Puede seleccionar un archivo o arrastrar una fotografía al recuadro. No modifica los factores FS ni FA.</p>'+
  '<div class="mapo-photo-grid" data-photo-kind="equipos-registro"><div class="mapo-photo-head"><span>Imagen</span><span>Marca / modelo</span></div>'+
  (!d.equipos.length?'<div class="mapo-photo-row" data-photo-empty><div class="mapo-photo-cell"><button type="button" class="secondary mapo-photo-drop" data-start-equipment data-image-drop="new" data-photo-image>Seleccionar o arrastrar imagen</button></div><div class="mapo-photo-cell"><button type="button" class="secondary mapo-photo-drop" data-start-equipment data-photo-caption>+ Introducir marca / modelo</button></div></div>':'')+

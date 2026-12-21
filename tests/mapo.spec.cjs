@@ -380,7 +380,7 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
  expect(errors).toEqual([]);
 });
 
-test('Fotografías: aspecto común en ayudas mayores, menores y sillas',async({page},info)=>{
+test('Fotografías: registro único en equipos mayores y aspecto común en menores y sillas',async({page},info)=>{
  test.setTimeout(120000);
  await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
  await page.locator('[data-study="hospitalizacion"]').click();
@@ -388,7 +388,33 @@ test('Fotografías: aspecto común en ayudas mayores, menores y sillas',async({p
  await page.locator('[data-room-name="0"]').fill('Centro');
  await page.locator('#roomSetupNext').click();
  const sample={name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')};
- for(const [module,key] of [['Equipos de ayuda mayores disponibles','equipos'],['Ayudas menores disponibles','menores'],['Factor de sillas de ruedas (FC)','sillas']]){
+ const major=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores disponibles'})});
+ await major.click();
+ await expect(page.getByRole('heading',{name:'Equipos de ayuda mayores',exact:true})).toBeVisible();
+ const eq=page.locator('[data-photo-kind="equipos-registro"]');
+ await expect(eq.locator('.mapo-photo-head')).toHaveText('ImagenMarca / modelo');
+ await expect(page.locator('[data-photo-kind="equipos"]')).toHaveCount(0);
+ await expect(page.locator('.mapo-photo-grid')).toHaveCount(1);
+ await eq.getByRole('button',{name:'+ Introducir marca / modelo'}).click();
+ await eq.getByRole('textbox',{name:'Marca / modelo'}).fill('Grúa modelo A');
+ const file=page.waitForEvent('filechooser');await eq.getByRole('button',{name:'Seleccionar o arrastrar imagen'}).click();await (await file).setFiles(sample);
+ await expect(eq.locator('img')).toBeVisible();
+ await expect(eq.getByRole('textbox',{name:'Marca / modelo'})).toHaveValue('Grúa modelo A');
+ // Simular un estudio anterior que tiene una foto y un texto en la galería inferior.
+ await page.evaluate(()=>{
+  const d=window.formData.informeDescriptivo,r=d.textosModelo.equipos;
+  r.fotos=[{imagen:d.equipos[0].imagen,pie:'Foto complementaria guardada'}];
+  r.piePendiente='Descripción pendiente guardada';
+ });
+ await page.locator('#directAccess').click();await major.click();
+ await expect(page.locator('.mapo-photo-grid')).toHaveCount(1);
+ await expect(eq.getByRole('textbox',{name:'Marca / modelo'})).toHaveCount(3);
+ for(const [i,value] of ['Grúa modelo A','Foto complementaria guardada','Descripción pendiente guardada'].entries())await expect(eq.getByRole('textbox',{name:'Marca / modelo'}).nth(i)).toHaveValue(value);
+ await expect(eq.locator('img')).toHaveCount(2);
+ expect(await page.evaluate(()=>window.formData.informeDescriptivo.textosModelo.equipos.fotos)).toEqual([]);
+ await page.screenshot({path:info.outputPath('fotos-equipos.png'),fullPage:true});
+ await page.locator('#directAccess').click();
+ for(const [module,key] of [['Ayudas menores disponibles','menores'],['Factor de sillas de ruedas (FC)','sillas']]){
   await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:module})}).click();
   const grid=page.locator('[data-photo-kind="'+key+'"]'),empty=grid.locator('[data-photo-empty]');
   await expect(grid).toBeVisible();
@@ -404,20 +430,10 @@ test('Fotografías: aspecto común en ayudas mayores, menores y sillas',async({p
   const row=grid.locator('[data-photo-row]').first();
   await expect(row.locator('img')).toBeVisible();
   await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción '+key);
-  if(key==='equipos'){
-   const eq=page.locator('[data-photo-kind="equipos-registro"]');
-   await expect(eq.locator('.mapo-photo-head')).toHaveText('ImagenMarca / modelo');
-   await eq.getByRole('button',{name:'+ Introducir marca / modelo'}).click();
-   await eq.getByRole('textbox',{name:'Marca / modelo'}).fill('Grúa modelo A');
-   const file=page.waitForEvent('filechooser');await eq.getByRole('button',{name:'Seleccionar o arrastrar imagen'}).click();await (await file).setFiles(sample);
-   await expect(eq.locator('img')).toBeVisible();
-   await expect(eq.getByRole('textbox',{name:'Marca / modelo'})).toHaveValue('Grúa modelo A');
-  }
   await page.screenshot({path:info.outputPath('fotos-'+key+'.png'),fullPage:true});
   await page.locator('#directAccess').click();
  }
- // Comprobar persistencia de los registros originales.
- await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores disponibles'})}).click();
- await expect(page.locator('[data-equipo-modelo]')).toHaveValue('Grúa modelo A');
- await expect(page.locator('[data-photo-kind="equipos"]').getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción equipos');
+ await major.click();
+ for(const [i,value] of ['Grúa modelo A','Foto complementaria guardada','Descripción pendiente guardada'].entries())await expect(eq.getByRole('textbox',{name:'Marca / modelo'}).nth(i)).toHaveValue(value);
+ await expect(page.locator('.mapo-photo-grid')).toHaveCount(1);
 });

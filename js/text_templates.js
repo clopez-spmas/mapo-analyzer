@@ -116,7 +116,7 @@ function fitPhotoCaption(field,reference){
 function mountPhotos(host,record,key){
  const photos=record.fotos||(record.fotos=[]);
  const panel=document.createElement('section');panel.className='mapo-photo-grid';panel.dataset.photoKind=key;
- const title=document.createElement('h4');title.textContent=key==='equipos'?'Fotografías complementarias de los equipos':'Fotografías';
+ const title=document.createElement('h4');title.textContent='Fotografías';
  const rows=document.createElement('div'),status=document.createElement('p');status.setAttribute('role','status');
  const add=document.createElement('button');add.type='button';add.textContent='+ Añadir fotografía';add.className='secondary mapo-photo-add';
  const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.multiple=true;picker.hidden=true;
@@ -252,7 +252,7 @@ function mount(host,key,f,legacyKey){
  }else section.append(title);
  if(key!=='instalaciones')section.append(generated);
   section.append(editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
- if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record,key);
+ if(['instalaciones','menores','sillas'].includes(key))mountPhotos(section,record,key);
  let mandatoryTemplate=null;
  function refresh(){
   if(mandatoryTemplate===null)return;
