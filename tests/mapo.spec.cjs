@@ -437,6 +437,14 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
   const grid=page.locator('[data-photo-kind="'+key+'"]'),empty=grid.locator('[data-photo-empty]');
   await expect(grid).toBeVisible();
   await expect(grid.locator('.mapo-photo-head')).toHaveText('ImagenTexto explicativo de la foto');
+  if(key==='menores'){
+   const ficha=page.locator('[data-minor-inspection]'),description=page.locator('[data-text-template="menores"]');
+   await expect(ficha.getByRole('heading',{name:'Ficha de inspección de ayudas menores'})).toBeVisible();
+   expect(await page.locator('#formContainer').evaluate(host=>Array.from(host.children).filter(el=>el.matches('[data-photo-kind="menores"],[data-minor-inspection],[data-text-template="menores"]')).map(el=>el.hasAttribute('data-photo-kind')?'fotos':el.hasAttribute('data-minor-inspection')?'ficha':'texto'))).toEqual(['fotos','ficha','texto']);
+   const [a,b,c]=await Promise.all([grid.boundingBox(),ficha.boundingBox(),description.boundingBox()]);
+   expect(a.y+a.height).toBeLessThanOrEqual(b.y+1);expect(b.y+b.height).toBeLessThanOrEqual(c.y+1);
+   await expect(grid).toHaveCount(1);
+  }
   const select=empty.getByRole('button',{name:'Seleccionar o arrastrar imagen'});
   const field=empty.getByRole('textbox');
   await expect(select).toBeVisible();
@@ -448,6 +456,19 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
   const row=grid.locator('[data-photo-row]').first();
   await expect(row.locator('img')).toBeVisible();
   await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción '+key);
+  if(key==='menores'){
+   const text=page.locator('[data-text-template="menores"] [contenteditable="true"]');
+   const count=page.locator('[data-minor-count="sabana"]');
+   await text.fill('Texto descriptivo conservado');
+   await count.fill('2');
+   await page.locator('#addMinorAid').click();
+   await expect(text).toHaveText('Texto descriptivo conservado');
+   await expect(count).toHaveValue('2');
+   await expect(row.locator('img')).toBeVisible();
+   await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción menores');
+   await expect(page.locator('[data-photo-kind="menores"]')).toHaveCount(1);
+   expect(await page.evaluate(()=>window.formData.informeDescriptivo.textosModelo.menores.fotos.length)).toBe(1);
+  }
   await page.screenshot({path:info.outputPath('fotos-'+key+'.png'),fullPage:true});
   await page.locator('#directAccess').click();
  }
