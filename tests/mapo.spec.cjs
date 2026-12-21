@@ -53,6 +53,7 @@ for(const units of [1,2]){
   const center=page.locator('#formContainer [data-text-template="'+(units===1?'centro_unico':'centro')+'"]');
   await expect(center).toBeVisible();
   await expect(page.locator('#formContainer [data-text-template="unidad"]')).toHaveCount(units===1?0:1);
+  if(units===2){await expect(center.getByRole('heading',{name:'Descripción general del centro'})).toBeVisible();await expect(page.locator('[data-text-template="unidad"]').getByRole('heading',{name:/Descripción específica de la unidad/})).toBeVisible();}
   const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
   const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
   await expect(message).toBeHidden();
@@ -112,6 +113,19 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
      await page.locator(triggerId).click();await expect(box).toBeVisible();
      expect(await cardLayout()).toEqual(original);
      await box.getByRole('button',{name:'Cerrar ayuda'}).click();await expect(box).toBeHidden();
+    }
+   }
+   const descriptive=page.locator('#formContainer [data-text-template]');
+   for(const section of await descriptive.all()){
+    const key=await section.getAttribute('data-text-template');
+    await expect(section.locator(':scope > h3')).toHaveCount(0);
+    if(key==='centro_unico'||key==='frecuencia'){
+     const details=section.locator('details').filter({hasText:'Consultar texto automático del informe'});
+     await expect(details).toBeVisible();
+     await expect(details).not.toHaveAttribute('open','');
+    }else{
+     await expect(section.getByRole('heading',{name:'Redacción obligatoria del técnico'})).toBeVisible();
+     await expect(section.locator('details').filter({hasText:'Consultar texto automático del informe'})).toHaveCount(0);
     }
    }
    const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});

@@ -28,7 +28,7 @@ function minorRow(id,label,entry,extra=false){
 }
 function renderMinorAids(d){
  const aids=d.ayudasMenores||{},extras=d.ayudasMenoresAdicionales||[];
- return '<section class="registry-card" style="margin-top:24px"><h3>Ayudas menores</h3><p>Registre la presencia y el número de unidades. Esta tabla no altera el cálculo MAPO.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Ayuda</th><th>Presencia</th><th>Número</th></tr></thead><tbody>'+
+ return '<section class="registry-card" style="margin-top:24px"><p>Registre la presencia y el número de unidades. Esta tabla no altera el cálculo MAPO.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Ayuda</th><th>Presencia</th><th>Número</th></tr></thead><tbody>'+
  minorAidTypes.map(([id,label])=>minorRow(id,label,aids[id]||{})).join('')+
  extras.map((entry,i)=>minorRow('extra_'+i,entry.descripcion||'Otra ayuda',entry,true)).join('')+
  '</tbody></table></div><button type="button" class="secondary" id="addMinorAid">+ Añadir otra ayuda</button></section>';

@@ -249,14 +249,15 @@ function mount(host,key,f,legacyKey){
  const helpBox=document.createElement('div');helpBox.className='help-popover';helpBox.hidden=true;helpBox.style.display='none';helpBox.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';
  help.onclick=()=>{helpBox.hidden=!helpBox.hidden;helpBox.style.display=helpBox.hidden?'none':'block';help.setAttribute('aria-expanded',String(!helpBox.hidden));};
  titleRow.append(title,help,helpBox);section.append(titleRow);
- }else section.append(title);
- if(key!=='instalaciones')section.append(generated);
+ }else if(key==='unidad'||(key!=='centro_unico'&&!host.querySelector(':scope > .step-title-row > h3')))section.append(title);
   section.append(editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
  if(['instalaciones','menores','sillas'].includes(key))mountPhotos(section,record,key);
  let mandatoryTemplate=null;
  function refresh(){
   if(mandatoryTemplate===null)return;
   const t=mandatoryTemplate,parts=splitTemplate(t),raw=currentValues(),effective=justifiedValues(raw,record),result=resolve(t,effective),left=resolve(parts.before,effective),right=resolve(parts.after,effective);
+  // Montar el desplegable exclusivamente cuando existe texto automático real.
+  if(parts.before.trim()||parts.after.trim()){if(!generated.isConnected)section.insertBefore(generated,editorLabel);}else generated.remove();
   editorLabel.textContent=parts.mandatory?'Redacción obligatoria del técnico':'Redacción complementaria del técnico (opcional)';
   before.hidden=!left.text;before.textContent=left.text;before.style.background=left.pending.length?'#fff3d6':'#f1f5fa';
   after.hidden=!right.text;after.textContent=right.text;after.style.background=right.pending.length?'#fff3d6':'#f1f5fa';
@@ -264,7 +265,7 @@ function mount(host,key,f,legacyKey){
   if(reasons.dataset.keys!==fingerprint){reasons.dataset.keys=fingerprint;reasons.replaceChildren();for(const k of candidates){const row=document.createElement('label');row.textContent='Justificación de no aplicación: '+k;const input=document.createElement('textarea');input.rows=2;input.placeholder='Solo si realmente no procede; no utilizar para datos desconocidos.';input.value=record.justificaciones?.[k]||'';input.oninput=()=>{(record.justificaciones||(record.justificaciones={}))[k]=input.value;record.revisado=false;check.checked=false;window.MAPOCloseGuard?.markDirty();refresh();};row.append(input);reasons.append(row);}}
   const sig=signature(result,record,effective);if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;
  }
- load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{before.textContent=e.message;});
+ load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{status.textContent='No se pudo cargar el texto automático: '+e.message;});
  load(key,'modelo').then(t=>{model=t;modelView.textContent=t;modelPanel.hidden=!t.trim();modelHeader.hidden=!t.trim();modelHeader.style.display=t.trim()?'block':'none';}).catch(e=>{status.textContent=e.message;});
  function refreshConnected(){if(section.isConnected)refresh();else{host.removeEventListener('input',refreshConnected);host.removeEventListener('change',refreshConnected);}}host.addEventListener('input',refreshConnected);host.addEventListener('change',refreshConnected);
  return section;
