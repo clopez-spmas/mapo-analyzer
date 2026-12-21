@@ -89,7 +89,16 @@ pacientes_autonomos:numeric(p.autonomo),pacientes_encamados:numeric(p.encamado),
 }
 function resolve(t,v){const pending=[];const text=String(t||'').replace(/\{\{([a-z_]+)\}\}/g,(_,k)=>{if(!Object.hasOwn(v,k)||v[k]==null){pending.push(k);return '[Pendiente: '+k+']';}return String(v[k]);});return {text,pending};}
 const cache=new Map();
-async function load(key,kind){const path='plantillas_texto/'+key+'/'+kind+'.txt';if(!cache.has(path)){const response=await fetch(path,{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar '+path);cache.set(path,(await response.text()).trim());}return cache.get(path);}
+async function load(key,kind){
+ if(key==='centro_unico'){
+  if(kind==='modelo')return load('centro','modelo');
+  const center=splitTemplate(await load('centro','obligatorio')),unit=splitTemplate(await load('unidad','obligatorio'));
+  // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
+  const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
+  const specific=[unit.before,unit.after].filter(Boolean).join('\n').replace(/de la unidad evaluada/g,'del centro').replace(/En la unidad evaluada/g,'En el centro');
+  return [general,center.mandatory||unit.mandatory?'[[REDACCION_OBLIGATORIA]]':'[[REDACCION_OPCIONAL]]',specific].filter(Boolean).join('\n');
+ }
+ const path='plantillas_texto/'+key+'/'+kind+'.txt';if(!cache.has(path)){const response=await fetch(path,{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar '+path);cache.set(path,(await response.text()).trim());}return cache.get(path);}
 function richEditor(area,onSave,variables){
  const wrapper=document.createElement('div'),bar=document.createElement('div'),edit=document.createElement('div');
  bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:8px 0';
@@ -121,7 +130,8 @@ function mountPhotos(host,record){
  function render(){rows.replaceChildren();for(const photo of photos){const row=document.createElement('div');row.style.cssText='display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #ccd5df;border-radius:6px';const img=document.createElement('img');if(/^data:image\/(jpeg|png|webp);base64,/i.test(photo.imagen||''))img.src=photo.imagen;img.alt='Fotografía de la unidad';img.style.cssText='max-width:100%;max-height:240px;object-fit:contain';const caption=document.createElement('textarea');caption.rows=2;caption.placeholder='Pie de foto: describa lo que se observa';caption.setAttribute('aria-label','Pie de foto');caption.value=photo.pie||'';caption.oninput=()=>{photo.pie=caption.value;dirty();};const change=document.createElement('button');change.type='button';change.textContent='Cambiar imagen';const input=document.createElement('input');input.type='file';input.accept=picker.accept;input.hidden=true;change.onclick=()=>input.click();input.onchange=()=>ingest(input.files,photo);const remove=document.createElement('button');remove.type='button';remove.textContent='Eliminar fotografía';remove.onclick=async()=>{if(!await window.MAPODialog?.confirm('¿Eliminar esta fotografía?'))return;const i=photos.indexOf(photo);if(i>=0)photos.splice(i,1);dirty();render();};row.append(img,caption,change,input,remove);rows.append(row);}}
  add.onclick=()=>picker.click();picker.onchange=()=>{ingest([...picker.files]);picker.value='';};drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();ingest([...e.dataTransfer.files]);};panel.append(title,drop,add,picker,rows,status);host.append(panel);render();
 }
-const sectionNames={centro:'Descripción general del centro',unidad:'Descripción específica de la unidad',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
+const sectionNames={centro_unico:'Descripción del centro',centro:'Descripción general del centro',unidad:'Descripción específica de la unidad',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
+function sectionKeys(forms){return Object.keys(sectionNames).filter(k=>forms.length<=1?!['centro','unidad'].includes(k):k!=='centro_unico');}
 const justifiable=new Set(['banos_higiene','banos_wc','camas_regulables','horas_formacion']);
 function justifiedValues(vals,record){const out={...vals};for(const [k,v] of Object.entries(record.justificaciones||{}))if(justifiable.has(k)&&Object.hasOwn(out,k)&&out[k]==null&&typeof v==='string'&&v.trim())out[k]='No procede ('+v.trim()+')';return out;}
 function splitTemplate(template){
@@ -132,6 +142,15 @@ function splitTemplate(template){
 }
 function recordFor(f,key){
  const d=f.informeDescriptivo||{},r=d.textosModelo||{};
+ if(key==='centro_unico'){
+  if(r.centro_unico)return r.centro_unico;
+  const records=['centro','unidad'].map(k=>recordFor(f,k));
+  const htmlText=s=>String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\r?\n/g,'<br>');
+  const active=records.filter(x=>String(x.texto||'').trim()||String(x.html||'').trim());
+  const texto=active.map(x=>x.texto||'').filter(Boolean).join('\n\n');
+  const html=active.some(x=>x.html)?active.map(x=>'<div>'+(x.html||htmlText(x.texto))+'</div>').join(''):'';
+  return {texto,html,revisado:false,justificaciones:Object.assign({},...records.map(x=>x.justificaciones||{}))};
+ }
  const legacy=d[key==='unidad'?'organizacion':key];return r[key]||(key==='unidad'?r.organizacion:null)||{texto:typeof legacy==='string'?legacy:'',revisado:false};
 }
 function signature(required,record,vals){return JSON.stringify([required,resolve(record.texto||'',vals),record.html||'',record.fotos||[],record.justificaciones||{}]);}
@@ -139,9 +158,9 @@ async function validate(forms){
  const errors=[],warnings=[];
  for(let i=0;i<forms.length;i++){
   const f=forms[i],vals=values(f,forms);
-  for(const key of Object.keys(sectionNames)){
+  for(const key of sectionKeys(forms)){
    if(key==='centro'&&i!==0)continue;
-   const record=recordFor(f,key),where=(key==='centro'?'Centro':f.unidad||'Unidad '+(i+1))+' / '+sectionNames[key];
+   const record=recordFor(f,key),where=(['centro','centro_unico'].includes(key)?'Centro':f.unidad||'Unidad '+(i+1))+' / '+sectionNames[key];
    const effective=justifiedValues(vals,record),template=await load(key,'obligatorio'),parts=splitTemplate(template),required=resolve(template,effective),optional=resolve(record.texto||'',effective);
    if(parts.mandatory&&!String(record.texto||'').trim())errors.push({unit:i,key,message:where+': debe redactar el texto obligatorio.'});
    if(/\bxxx\b/i.test(String(record.texto||'')))errors.push({unit:i,key,message:where+': sustituya los marcadores XXX por datos reales.'});
@@ -159,6 +178,7 @@ function mount(host,key,f,legacyKey){
  const section=document.createElement('section');section.dataset.textTemplate=key;section.className='registry-card';section.style.marginTop='16px';
  const title=document.createElement('h3');title.textContent=sectionNames[key]||'Descripción complementaria';
  if(key==='unidad'&&f.unidad)title.textContent+=': '+f.unidad;
+ if(key==='centro_unico')title.hidden=true;
  const makeFixed=()=>{const el=document.createElement('div');el.style.cssText='white-space:pre-wrap;background:#f1f5fa;padding:12px;border-radius:6px;margin:8px 0';return el;};
  const before=makeFixed(),after=makeFixed();before.textContent='Cargando texto protegido…';after.hidden=true;
  const area=document.createElement('textarea');area.rows=10;area.style.width='100%';area.value=record.texto;
@@ -198,5 +218,5 @@ function mount(host,key,f,legacyKey){
  if(key==='centro'){const notice=document.createElement('p');notice.className='small';notice.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';title.after(notice);}
  return section;
 }
-window.MAPOTextTemplates={workerStudyCounts,values,resolve,load,mount,richEditor,validate,justifiedValues,splitTemplate,recordFor,sectionNames};
+window.MAPOTextTemplates={workerStudyCounts,sectionKeys,values,resolve,load,mount,richEditor,validate,justifiedValues,splitTemplate,recordFor,sectionNames};
 })();
