@@ -446,3 +446,29 @@
 #formContainer .patient-help-content p{margin:0 0 14px;}
 #formContainer .patient-help-content p:last-child{margin-bottom:0;}
 #formContainer .patient-help-content li+li{margin-top:7px;}
+
+/* Cuatro categorías de movilización en la misma tabla, sin desplazamiento horizontal. */
+#formContainer .mob-turn-btn[aria-pressed="true"]{background:#0078d4;color:#fff;border-color:#0078d4;}
+#formContainer .mob-turn-heading{margin:18px 0 10px;color:#005a9c;}
+#formContainer .mob-turn-table{table-layout:fixed!important;width:100%;min-width:0!important;}
+#formContainer .mob-turn-table thead th{width:15.5%;padding:10px 6px;text-align:center;line-height:1.35;font-size:.92rem;}
+#formContainer .mob-turn-table thead th:first-child{width:38%;text-align:left;padding-left:14px;}
+#formContainer .mob-turn-table thead th span{display:block;}
+#formContainer .mob-turn-table thead th span+span{font-weight:500;}
+#formContainer .mob-turn-table tbody th{width:38%;background:#fff;text-align:left;font-weight:600;padding:11px 14px;vertical-align:middle;overflow-wrap:anywhere;}
+#formContainer .mob-turn-table td{width:15.5%;padding:10px 6px;text-align:center;min-width:0;}
+#formContainer .mob-turn-table td .mob-count{width:min(86px,100%);min-width:0;max-width:100%;padding:8px 5px;}
+#formContainer .mob-turn-table .mob-section td,#formContainer .mob-turn-table .mob-empty-custom td{width:100%;text-align:left;padding:10px 14px;}
+#formContainer .mob-custom-fields{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+#formContainer .mob-custom-fields .mob-custom-name{min-width:0;width:100%;font-weight:400;}
+#formContainer .mob-custom-fields button{font-size:.77rem;padding:5px 8px;}
+@media(max-width:700px){
+ #formContainer .mob-turn-table,#formContainer .mob-turn-table tbody{display:block;width:100%;overflow:visible;}
+ #formContainer .mob-turn-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ #formContainer .mob-turn-table tbody tr:not(.mob-section):not(.mob-empty-custom){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px;border-bottom:1px solid #d8e0e8;}
+ #formContainer .mob-turn-table tbody th{display:block;grid-column:1/-1;width:100%;padding:5px 2px;border:0;}
+ #formContainer .mob-turn-table tbody td[data-mob-column]{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:6px 2px;border:0;background:#f8fafc;border-radius:6px;}
+ #formContainer .mob-turn-table td[data-mob-column]::before{content:attr(data-mob-column);font-size:.75rem;line-height:1.25;color:#405970;text-align:center;}
+ #formContainer .mob-turn-table .mob-section,#formContainer .mob-turn-table .mob-empty-custom{display:block;}
+ #formContainer .mob-turn-table .mob-section td,#formContainer .mob-turn-table .mob-empty-custom td{display:block;}
+}

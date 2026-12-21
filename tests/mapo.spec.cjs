@@ -310,3 +310,53 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
  expect(result.b).not.toContain(selected[0]);expect(result.b.join(' ')).not.toContain('No debe aparecer');
  expect(result.empty).not.toContain(singleIntro);
 });
+
+test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intacto',async({page},info)=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('2');
+ await page.locator('[data-room-name="0"]').fill('Unidad A');await page.locator('[data-room-name="1"]').fill('Unidad B');
+ await page.locator('#roomSetupNext').click();
+ const module=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:/^Tareas de movilización$/})});
+ await module.click();
+ const row=page.locator('[data-mob-id="head_bed"]');
+ await expect(row).toHaveCount(0);
+ // Simula un estudio antiguo con una personalizada que pertenecía a una sola categoría.
+ await page.evaluate(()=>{window.formData.mobilizations={entries:{custom_legacy:{manualTotal:[0,0,0],manualPartial:[0,0,0],aidedTotal:[3,0,0],aidedPartial:[0,0,0]}},custom:[{id:'custom_legacy',name:'Personalizada anterior',scope:'aidedTotal_0',category:'aidedTotal',turn:0}]};});
+ const keys=['aidedTotal','manualTotal','aidedPartial','manualPartial'];
+ for(let turn=0;turn<3;turn++){
+  await page.locator('[data-mob-turn="'+turn+'"]').click();
+  await expect(row.locator('.mob-count')).toHaveCount(4);
+  for(let i=0;i<keys.length;i++)await row.locator('[data-mob-key="'+keys[i]+'"]').fill(String(1+turn*4+i));
+  if(turn===0){
+   const legacy=page.locator('[data-mob-id="custom_legacy"]');
+   await expect(legacy.locator('[data-mob-key="aidedTotal"]')).toHaveValue('3');
+   await expect(legacy.locator('.mob-count')).toHaveCount(4);
+   await page.locator('#addCustomMob').click();
+   const custom=page.locator('[data-custom="true"]').last();
+   await custom.locator('.mob-custom-name').fill('Transferencia personalizada');
+   for(const key of keys)await custom.locator('[data-mob-key="'+key+'"]').fill('2');
+  }
+  else await expect(page.locator('[data-custom="true"]')).toHaveCount(0);
+ }
+ const totals=await page.evaluate(()=>window.MAPOCalculationEngine.taskTotalsFrom(window.formData));
+ expect(totals).toMatchObject({st:40,lta:20,sp:49,lpa:23,stp:89});
+ await page.locator('[data-mob-turn="0"]').click();
+ for(let i=0;i<keys.length;i++)await expect(row.locator('[data-mob-key="'+keys[i]+'"]')).toHaveValue(String(i+1));
+ await expect(page.locator('[data-custom="true"]').last().locator('.mob-custom-name')).toHaveValue('Transferencia personalizada');
+ const arr=await page.evaluate(()=>window.formData.mobilizations.entries.head_bed);
+ expect(arr).toEqual({aidedTotal:[1,5,9],manualTotal:[2,6,10],aidedPartial:[3,7,11],manualPartial:[4,8,12]});
+ await page.screenshot({path:info.outputPath('movilizaciones-turno.png'),fullPage:true});
+ // Tras guardar/cambiar de unidad, los valores y personalizadas siguen separados.
+ await page.locator('#directAccess').click();
+ await page.locator('#roomSelector').selectOption({label:'Unidad B'});
+ await module.click();await page.locator('[data-mob-turn="0"]').click();
+ for(const key of keys)await expect(row.locator('[data-mob-key="'+key+'"]')).toHaveValue('0');
+ await page.locator('#roomSelector').selectOption({label:'Unidad A'});
+ await module.click();await page.locator('[data-mob-turn="0"]').click();
+ for(let i=0;i<keys.length;i++)await expect(row.locator('[data-mob-key="'+keys[i]+'"]')).toHaveValue(String(i+1));
+ expect(await page.evaluate(()=>window.MAPOCalculationEngine.taskTotalsFrom(window.formData))).toEqual(totals);
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.screenshot({path:info.outputPath('movilizaciones-movil.png'),fullPage:true});
+});
