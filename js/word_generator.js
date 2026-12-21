@@ -1668,9 +1668,9 @@ async function insertDescriptivePhotos(zip,xml,f){
  if(!/Extension="jpeg"/i.test(ct))ct=ct.replace('</Types>','<Default Extension="jpeg" ContentType="image/jpeg"/></Types>');
  zip.file(relPath,rels);zip.file('[Content_Types].xml',ct);return xml;
 }
-async function insertDescriptiveBlocks(xml,f){
+async function insertDescriptiveBlocks(xml,f,forms=[f]){
  if(!window.MAPOTextTemplates)return xml;
- const blocks=await descriptiveBlocks(f);
+ const blocks=await descriptiveBlocks(f,forms);
  const markers={unidad:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
  const photo=(key)=>(f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'';
  const heading=(title)=>'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>'+xesc(title)+'</w:t></w:r></w:p>';
@@ -1687,7 +1687,7 @@ async function insertDescriptiveBlocks(xml,f){
  }
  return xml;
 }
-async function generate(template,providedData,keepPlanning=false){
+async function generate(template,providedData,keepPlanning=false,studyForms=null){
  if(typeof JSZip==='undefined')throw Error('No se ha cargado el componente ZIP necesario para generar DOCX.');
  const zip=await JSZip.loadAsync(template),doc=zip.file('word/document.xml');
  if(!doc)throw Error('El documento seleccionado no es una plantilla DOCX compatible.');
@@ -1707,7 +1707,7 @@ async function generate(template,providedData,keepPlanning=false){
   return /^\{tabla_[a-z_]+\}$/.test(visible)?'':p;
 });
 
- xml=await insertDescriptiveBlocks(xml,f);
+ xml=await insertDescriptiveBlocks(xml,f,studyForms||[f]);
  xml=await insertDescriptivePhotos(zip,xml,f);
  if(!keepPlanning){const center=(await descriptiveBlocks(f)).centro;if(center){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción general del centro.');xml=xml.slice(0,marker.index)+'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Descripción general del centro</w:t></w:r></w:p>'+center+xml.slice(marker.index);}}
 
@@ -1758,7 +1758,7 @@ async function generateStudy(template){
   return {form,result:refreshed,name:room.name||'Sala '+(i+1)};
  });
  const docs=[];
- for(const room of valid)docs.push(await JSZip.loadAsync(await generate(template,room,true)));
+ for(const room of valid)docs.push(await JSZip.loadAsync(await generate(template,room,true,valid.map(v=>v.form))));
  const main=docs[0],mainDoc=main.file('word/document.xml');
  let xml=await mainDoc.async('string');
  const bodyMatch=/<w:body\b[^>]*>([\s\S]*?)<\/w:body>/.exec(xml);
