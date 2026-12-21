@@ -147,5 +147,12 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  const a=await row.locator('[data-photo-image]').boundingBox(),b=await row.locator('[data-photo-caption]').boundingBox();
  expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
  expect(Math.abs(a.y-b.y)).toBeLessThan(2);
+ const aligned=async()=>{const a=await row.getByRole('button',{name:'Cambiar imagen'}).boundingBox(),b=await row.getByRole('button',{name:'Eliminar fotografía'}).boundingBox();return Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2;};
+ await expect.poll(aligned).toBeTruthy();
+ const caption=row.getByRole('textbox',{name:'Pie de foto'});
+ const h=(await caption.boundingBox()).height;
+ await caption.fill(Array(40).fill('Descripción extensa de las instalaciones.').join('\n'));
+ await expect.poll(async()=>(await caption.boundingBox()).height).toBeGreaterThan(h);
+ await expect.poll(aligned).toBeTruthy();
  await page.screenshot({path:info.outputPath('instalaciones-fotos.png'),fullPage:true});
 });
