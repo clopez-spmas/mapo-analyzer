@@ -47,6 +47,8 @@ for(const units of [1,2]){
   await page.locator('#roomCount').fill(String(units));
   for(let i=0;i<units;i++)await page.locator('[data-room-name="'+i+'"]').fill('Planta '+(i+1));
   await page.locator('#roomSetupNext').click();
+ await expect(page.locator('.dashboard-card[data-dashboard-step]').nth(1)).toContainText('Descripción del centro');
+ await expect(page.locator('.dashboard-card[data-dashboard-step]').nth(2)).toContainText('Instalaciones');
   await page.locator('.dashboard-card').filter({hasText:units===1?'Descripción del centro':'Descripción del centro y de la unidad'}).click();
   const center=page.locator('#formContainer [data-text-template="'+(units===1?'centro_unico':'centro')+'"]');
   await expect(center).toBeVisible();
