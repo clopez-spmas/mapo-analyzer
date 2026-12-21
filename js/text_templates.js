@@ -189,11 +189,11 @@ function mount(host,key,f,legacyKey){
  const modelView=document.createElement('div');modelView.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border:1px solid #ccd5df;border-radius:6px;margin:8px 0;user-select:text';
  const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Añadir texto modelo completo';
  const modelHelp=document.createElement('button');modelHelp.type='button';modelHelp.className='help-trigger';modelHelp.textContent='?';modelHelp.setAttribute('aria-label','Ayuda sobre el texto modelo');modelHelp.setAttribute('aria-expanded','false');
- const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.style.display='none';modelHelpBox.textContent='Ejemplo. Adaptar el texto a la empresa evaluada';
- modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelpBox.style.display=modelHelpBox.hidden?'none':'block';modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
+ const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.textContent="Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.";
+ modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
  const modelHeader=document.createElement('div');modelHeader.hidden=true;modelHeader.style.display='none';
- modelHeader.style.cssText='display:none;margin:10px 0';const controls=document.createElement('div');controls.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';modelHelp.style.cssText='position:static';controls.append(summary,modelHelp);modelHeader.append(controls,modelHelpBox,modelPanel);
- modelHelpBox.textContent='Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro.';
+ modelHeader.style.cssText='display:none;margin:10px 0';const controls=document.createElement('div');controls.className='step-title-row';controls.append(summary,modelHelp,modelHelpBox);modelHeader.append(controls,modelPanel);
+
  const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='secondary';copyButton.textContent='Copiar texto modelo';copyButton.style.marginRight='8px';
  copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(modelView.textContent);copyButton.textContent='Texto copiado';setTimeout(()=>{copyButton.textContent='Copiar texto modelo';},2000);}catch(e){const range=document.createRange();range.selectNodeContents(modelView);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyButton.textContent='Texto seleccionado: pulse Ctrl+C o Cmd+C';}};
  modelBody.append(modelView,copyButton,button);modelPanel.append(modelBody);
