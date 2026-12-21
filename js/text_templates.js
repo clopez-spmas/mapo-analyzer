@@ -91,7 +91,7 @@ function resolve(t,v){const pending=[];const text=String(t||'').replace(/\{\{([a
 const cache=new Map();
 async function load(key,kind){
  if(key==='centro_unico'){
-  if(kind==='modelo')return [await load('centro','modelo'),await load('unidad','modelo')].filter(Boolean).join('\n\n');
+  if(kind==='modelo')return 'El centro dispone de las siguientes dependencias: XXX. Las habitaciones, zonas comunes y espacios destinados a la atención de residentes se distribuyen de la siguiente manera: XXX. Describir la organización del trabajo y las particularidades del centro que sean relevantes para la movilización de personas.';
   const center=splitTemplate(await load('centro','obligatorio')),unit=splitTemplate(await load('unidad','obligatorio'));
   // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
   const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
