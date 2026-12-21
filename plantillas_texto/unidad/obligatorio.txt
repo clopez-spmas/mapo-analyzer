@@ -1,4 +1,4 @@
-El personal que realiza movilizaciones manuales de personas está formado por {{trabajadores_movilizacion}} personas trabajadoras en diferentes turnos.
+El personal de la unidad evaluada que realiza movilizaciones manuales de personas está formado por {{trabajadores_movilizacion}} personas trabajadoras en diferentes turnos.
 Se realizan 3 turnos con los siguientes horarios: {{horarios_turnos}}.
 En los turnos de mañana, tarde y noche hay {{personal_jornada_completa}} personas trabajadoras a jornada completa.
 Además, como refuerzo, hay {{personal_jornada_parcial}} personas trabajadoras a jornada parcial.
