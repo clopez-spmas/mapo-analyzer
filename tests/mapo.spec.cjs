@@ -343,6 +343,13 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
    await page.locator('#addCustomMob').click();
    const custom=page.locator('[data-custom="true"]').last();
    await custom.locator('.mob-custom-name').fill('Transferencia personalizada');
+   const descriptionBounds=await custom.locator('.mob-custom-name').boundingBox();
+   for(const count of await custom.locator('.mob-count').all()){
+    const b=await count.boundingBox();
+    expect(Math.abs(b.y-descriptionBounds.y)).toBeLessThan(2);
+    expect(Math.abs(b.height-descriptionBounds.height)).toBeLessThan(2);
+   }
+   expect((await custom.getByRole('button',{name:'Eliminar'}).boundingBox()).y).toBeGreaterThan(descriptionBounds.y+descriptionBounds.height);
    for(const key of keys)await custom.locator('[data-mob-key="'+key+'"]').fill('2');
   }
   else await expect(page.locator('[data-custom="true"]')).toHaveCount(0);
