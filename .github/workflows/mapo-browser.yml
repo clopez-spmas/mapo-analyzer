@@ -3,14 +3,15 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
 permissions:
   contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: mapo-pages
+  cancel-in-progress: false
 jobs:
   navegador:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -18,19 +19,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/ms-playwright
+          key: ${{ runner.os }}-mapo-playwright-${{ hashFiles('tests/mapo.spec.cjs') }}
+          restore-keys: |
+            ${{ runner.os }}-mapo-playwright-
       - run: npm install --no-save --package-lock=false @playwright/test
       - run: npx playwright install --with-deps chromium
-      - name: Esperar publicacion del JavaScript del commit
+      - name: Servidor local
         run: |
-          for i in $(seq 1 36); do
-            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/app.js -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js; then exit 0; fi
-            sleep 10
+          python3 -m http.server 8765 > /tmp/mapo-server.log 2>&1 &
+          for i in $(seq 1 15); do
+            if curl -fsS http://localhost:8765/ >/dev/null; then exit 0; fi
+            sleep 1
           done
-          echo 'El JavaScript publicado no coincide con el repositorio'
           exit 1
-      - run: npx playwright test tests/mapo.spec.cjs --workers=1
+      - run: npx playwright test tests/mapo.spec.cjs --workers=2
+        env:
+          MAPO_BASE_URL: http://localhost:8765/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: evidencias-mapo
           path: test-results/
+      - name: Preparar archivos publicables
+        run: |
+          mkdir -p /tmp/mapo-site
+          git archive HEAD | tar -x -C /tmp/mapo-site
+          rm -rf /tmp/mapo-site/.github /tmp/mapo-site/tests
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/mapo-site
+  publicar:
+    needs: navegador
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - uses: actions/checkout@v4
+      - name: Verificar archivos publicados
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/app.js -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js; then exit 0; fi
+            sleep 5
+          done
+          exit 1
