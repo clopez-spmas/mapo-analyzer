@@ -710,7 +710,12 @@ test('Habitaciones: únicamente ayuda de espacio entre camas',async({page})=>{
  await page.locator('#roomSetupNext').click();
  await page.locator('.dashboard-card').filter({hasText:'Habitaciones (PMH)'}).click();
  await page.locator('[data-radd="room"]').click();
- const card=page.locator('.registry-card').last();
+ const card=page.locator('.registry-card').filter({has:page.locator('[data-rtype^="room_"]')}).last();
+ await expect(page.locator('[data-rgeneral="room"]')).toHaveCount(0);
+ await expect(card.locator('.help-trigger')).toHaveCount(2);
+ await card.locator('[data-rtype^="room_"]').click();
+ await expect(page.getByRole('dialog')).toContainText('Solo agrupe aquí unidades que sean exactamente iguales respecto de las condiciones evaluadas.');
+ await page.getByRole('dialog').getByRole('button',{name:'Aceptar'}).click();
  await expect(card.locator('[data-rhelp]')).toHaveCount(1);
  const help=card.locator('[data-rhelp="room_between"]');
  await help.click();
