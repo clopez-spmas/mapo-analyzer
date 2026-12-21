@@ -20,3 +20,28 @@
 .bath-registry-card input[type=radio]{margin:0}
 .bath-famb-note{margin:18px 0 10px;padding:12px 15px;border-radius:8px;background:#f7fafc;color:#486581}
 @media(max-width:700px){.bath-screen-header{flex-direction:column}.bath-screen-tabs{flex-direction:column}.bath-registry-card .registry-questions{grid-template-columns:1fr}}
+
+/* Ayudas de higiene: columnas estables para registros predefinidos y adicionales. */
+.hygiene-aid-scroll{max-width:100%;overflow-x:auto}
+#formContainer .hygiene-aid-table{width:100%;min-width:405px;border-collapse:collapse;table-layout:fixed}
+#formContainer .hygiene-aid-table .hygiene-presence-col{width:140px}
+#formContainer .hygiene-aid-table .hygiene-count-col{width:124px}
+#formContainer .hygiene-aid-table th,#formContainer .hygiene-aid-table td{padding:10px 8px;vertical-align:middle;text-align:center;border-bottom:1px solid #e1e8ef}
+#formContainer .hygiene-aid-table th:first-child,#formContainer .hygiene-aid-table td:first-child{text-align:left;overflow-wrap:anywhere}
+#formContainer .hygiene-aid-table td .mapo-binary{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:14px;vertical-align:middle}
+#formContainer .hygiene-aid-table td .mapo-binary label{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;white-space:nowrap;font-weight:400}
+#formContainer .hygiene-aid-table td .mapo-binary input[type=radio]{width:17px;height:17px;flex:0 0 17px;margin:0!important;padding:0}
+#formContainer .hygiene-aid-table input[type=number]{display:block;width:100%;max-width:100px;min-width:0;margin:0 auto;text-align:center}
+#formContainer .hygiene-aid-custom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#formContainer .hygiene-aid-custom input{flex:1 1 140px;width:100%;min-width:0}
+#formContainer .hygiene-aid-custom button{flex:0 0 auto;padding:7px 10px}
+#addHygieneAid{margin-top:12px}
+@media(max-width:520px){
+ #formContainer .hygiene-aid-table{min-width:320px}
+ #formContainer .hygiene-aid-table .hygiene-presence-col{width:105px}
+ #formContainer .hygiene-aid-table .hygiene-count-col{width:72px}
+ #formContainer .hygiene-aid-table th,#formContainer .hygiene-aid-table td{padding:8px 4px;font-size:.85rem}
+ #formContainer .hygiene-aid-table td .mapo-binary{gap:7px}
+ #formContainer .hygiene-aid-table td .mapo-binary label{gap:3px}
+ #formContainer .hygiene-aid-table input[type=number]{padding:8px 4px}
+}

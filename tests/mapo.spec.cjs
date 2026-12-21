@@ -566,3 +566,48 @@ test('Pantallas de resultados, simulación, planificación e informe: encabezado
   await page.evaluate(()=>window.MAPOResultScreens.backToAccess());
  }
 });
+
+for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]){
+ test('Ayudas para higiene: columnas alineadas en '+viewport.width,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+  await page.locator('[data-study="hospitalizacion"]').click();
+  await page.locator('[data-room-name="0"]').fill('Centro');
+  await page.locator('#roomSetupNext').click();
+  const bath=page.locator('[data-dashboard-bath="bath"]');
+  await bath.click();
+  const table=page.locator('.hygiene-aid-table');
+  const rows=table.locator('tbody tr');
+  await expect(rows).toHaveCount(4);
+  await expect(table.locator('.mapo-binary')).toHaveCount(4);
+  await page.locator('#addHygieneAid').click();
+  await expect(rows).toHaveCount(5);
+  await expect(table.locator('.mapo-binary')).toHaveCount(5);
+  await rows.last().getByRole('textbox').fill('Ayuda adicional de prueba');
+  await rows.last().locator('.mapo-binary label').filter({hasText:'Sí'}).click();
+  await rows.last().locator('[data-hygiene-count]').fill('2');
+  const layout=await table.evaluate(el=>{
+   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}};
+   const headers=[...el.querySelectorAll('th')].map(rect);
+   return [...el.querySelectorAll('tbody tr')].map(row=>{
+    const group=row.querySelector('.mapo-binary'),number=row.querySelector('[data-hygiene-count]');
+    const labels=[...group.querySelectorAll('label')].map(label=>({direction:getComputedStyle(label).flexDirection,input:rect(label.querySelector('input')),box:rect(label)}));
+    return {presence:rect(group),number:rect(number),headers,labels};
+   });
+  });
+  for(const row of layout){
+   expect(Math.abs(row.presence.x-row.headers[1].x)).toBeLessThan(2);
+   expect(Math.abs(row.number.x-row.headers[2].x)).toBeLessThan(2);
+   expect(Math.abs(row.presence.y-row.number.y)).toBeLessThan(2);
+   expect(Math.abs(row.labels[0].input.y-row.labels[1].input.y)).toBeLessThan(2);
+   for(const label of row.labels)expect(label.direction).toBe('row');
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await table.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('ayudas-higiene.png'),fullPage:true});
+  await page.locator('#directAccess').click();await bath.click();
+  await expect(rows.last().getByRole('textbox')).toHaveValue('Ayuda adicional de prueba');
+  await expect(rows.last().locator('[data-hygiene-count]')).toHaveValue('2');
+  await expect(rows.last().locator('.mapo-binary label').filter({hasText:'Sí'}).locator('input')).toBeChecked();
+ });
+}
