@@ -611,3 +611,20 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
   await expect(rows.last().locator('.mapo-binary label').filter({hasText:'Sí'}).locator('input')).toBeChecked();
  });
 }
+
+test('FA: ayuda de la segunda pregunta',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('[data-room-name="0"]').fill('Centro');
+ await page.locator('#roomSetupNext').click();
+ await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Factor de ayudas menores (FA)'})}).click();
+ const trigger=page.locator('[data-question-help="fa_dos"]'),box=page.locator('#qhelp_fa_dos');
+ await expect(box).toBeHidden();
+ await trigger.click();
+ await expect(box).toBeVisible();
+ await expect(box).toHaveText("Considere las ayudas menores como rollboard, disco giratorio, cinturón ergonómico, etc. La grúa de bipedestación/elevador de banda torácica se considera equivalente al cinturón ergonómico. Debe haber al menos un kit de ayudas menores por pareja de personas trabajadoras");
+ await expect(page.locator('#qhelp_fa_sabana')).toHaveText('La presencia de sábana o tabla deslizante es una condición de suficiencia.');
+ await expect(page.locator('#qhelp_fa_camas3')).toHaveText('Es la segunda vía de suficiencia junto con la sábana/tabla deslizante.');
+ await trigger.click();
+ await expect(box).toBeHidden();
+});
