@@ -430,8 +430,9 @@
 #formContainer .patient-profile-option{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-weight:400;line-height:1.35;cursor:pointer;}
 #formContainer .patient-profile-option input{appearance:auto;flex:0 0 17px;width:17px;height:17px;margin:2px 0 0;accent-color:#0078d4;cursor:pointer;}
 #formContainer .patient-profile-option span{min-width:0;overflow-wrap:break-word;}
-#formContainer #patientProfileOtherWrap label{margin-bottom:5px;font-size:.9rem;}
-#formContainer #patientProfileOther{width:100%;min-width:0;}
+#formContainer .patient-profile-other-row{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;}
+#formContainer .patient-profile-other-row .patient-profile-option{flex:0 0 auto;align-items:center;}
+#formContainer #patientProfileOther{flex:1 1 72px;width:0;min-width:72px;height:34px;padding:5px 7px;font-size:.9rem;}
 
 /* Ayudas de pacientes en la capa modal del navegador: no modifican la cuadrícula. */
 #formContainer .patient-help-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 32px);border:1px solid #d5e0eb;border-radius:12px;padding:0;background:#fff;color:#2d3748;box-shadow:0 16px 48px rgba(31,50,73,.24);overflow:auto;}

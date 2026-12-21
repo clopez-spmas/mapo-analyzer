@@ -9,19 +9,18 @@
   const PATIENT_PROFILES=[["pluripatologias","Persona mayor con pluripatologías."],["hemiplejia","Residente con hemiplejia."],["posquirurgico","Residente en proceso posquirúrgico."],["traumatica","Residente con patología traumática."],["demencia","Residente con demencia o deterioro cognitivo."],["psiquiatrica","Residente con patología psiquiátrica."],["neurologicas","Residente con otras patologías neurológicas."],["fracturas","Residente con fracturas."],["obesidad","Residente con obesidad."],["otros","Otros (especificar)."]];
   function renderPatientProfiles(){
     const saved=formData.patientProfiles||{},selected=Array.isArray(saved.selected)?saved.selected:[];
-    return `<div class="patient-card patient-profile-card" role="group" aria-labelledby="patientProfileTitle"><div class="patient-card-head"><h4 id="patientProfileTitle">Perfil de los pacientes</h4></div><div class="patient-profile-options">${PATIENT_PROFILES.map(([id,label])=>`<label class="patient-profile-option"><input type="checkbox" data-patient-profile="${id}" ${selected.includes(id)?'checked':''}><span>${label}</span></label>`).join('')}</div><div id="patientProfileOtherWrap" ${selected.includes('otros')?'':'hidden'}><label for="patientProfileOther">Especificar otros perfiles</label><input id="patientProfileOther" type="text"></div></div>`;
+    return `<div class="patient-card patient-profile-card" role="group" aria-labelledby="patientProfileTitle"><div class="patient-card-head"><h4 id="patientProfileTitle">Perfil de los pacientes</h4></div><div class="patient-profile-options">${PATIENT_PROFILES.map(([id,label])=>{const option=`<label class="patient-profile-option"><input type="checkbox" data-patient-profile="${id}" ${selected.includes(id)?'checked':''}><span>${label}</span></label>`;return id==='otros'?`<div class="patient-profile-other-row">${option}<input id="patientProfileOther" type="text" aria-label="Especificar otros perfiles"></div>`:option;}).join('')}</div></div>`;
   }
   function readPatientProfiles(){
     const card=document.querySelector('.patient-profile-card');if(!card)return;
     const selected=[...card.querySelectorAll('[data-patient-profile]:checked')].map(e=>e.dataset.patientProfile);
-    $('patientProfileOtherWrap').hidden=!selected.includes('otros');
-    formData.patientProfiles={selected,other:selected.includes('otros')?$('patientProfileOther').value:''};
+    formData.patientProfiles={selected,other:$('patientProfileOther').value};
   }
   function bindPatientProfiles(){
     const other=$('patientProfileOther');if(!other)return;
     other.value=formData.patientProfiles?.other||'';
     document.querySelectorAll('[data-patient-profile]').forEach(e=>e.addEventListener('change',readPatientProfiles));
-    other.addEventListener('input',readPatientProfiles);
+    other.addEventListener('input',()=>{if(other.value.trim())document.querySelector('[data-patient-profile="otros"]').checked=true;readPatientProfiles();});
   }
   function patientData(){return formData.patientTypes||{autonomo:'',colaborador:'',noColaborador:'',encamado:''};}
   function patientHelpDialog(id,title,content){return `<dialog class="patient-help-dialog" id="${id}" aria-labelledby="${id}_title"><div class="patient-help-header"><h3 id="${id}_title">${title}</h3><button type="button" class="patient-help-close" aria-label="Cerrar ayuda" autofocus>×</button></div><div class="patient-help-content">${content}</div></dialog>`;}

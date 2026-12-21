@@ -215,7 +215,13 @@ test('Perfiles de pacientes: selección múltiple y persistencia',async({page},i
  const profile=page.getByRole('group',{name:'Perfil de los pacientes'});
  await expect(profile.getByRole('checkbox')).toHaveCount(10);
  await expect(profile.locator('input:checked')).toHaveCount(0);
- await expect(profile.getByRole('textbox')).toBeHidden();
+ await expect(profile.getByRole('textbox')).toBeVisible();
+ await expect(profile.getByRole('textbox')).toBeEditable();
+ await expect(profile.getByRole('textbox')).toHaveValue('');
+ const otherLabel=profile.getByRole('checkbox',{name:'Otros (especificar).'});
+ const otherField=profile.getByRole('textbox');
+ const otherBox=await otherLabel.boundingBox(),textBox=await otherField.boundingBox();
+ expect(textBox.x).toBeGreaterThan(otherBox.x);expect(Math.abs((textBox.y+textBox.height/2)-(otherBox.y+otherBox.height/2))).toBeLessThan(3);
  const bed=page.locator('.patient-card').filter({has:page.getByRole('heading',{name:'Encamado',exact:true})});
  const a=await bed.boundingBox(),b=await profile.boundingBox();
  expect(Math.abs(a.y-b.y)).toBeLessThan(2);expect(b.x).toBeGreaterThan(a.x);
@@ -224,8 +230,8 @@ test('Perfiles de pacientes: selección múltiple y persistencia',async({page},i
  await page.locator('[data-patient="colaborador"]').fill('4');
  await profile.getByRole('checkbox',{name:'Residente con hemiplejia.'}).check();
  await profile.getByRole('checkbox',{name:'Residente con obesidad.'}).check();
- await profile.getByRole('checkbox',{name:'Otros (especificar).'}).check();
  await profile.getByRole('textbox').fill('Otros perfiles de prueba');
+ await expect(otherLabel).toBeChecked();
  await expect(profile.locator('input:checked')).toHaveCount(3);
  expect(await page.evaluate(()=>[window.formData.nc,window.formData.pc,window.formData.na])).toEqual([5,4,9]);
  await page.screenshot({path:info.outputPath('perfil-pacientes.png'),fullPage:true});
@@ -235,7 +241,8 @@ test('Perfiles de pacientes: selección múltiple y persistencia',async({page},i
  await expect(profile.getByRole('checkbox',{name:'Residente con obesidad.'})).toBeChecked();
  await expect(profile.getByRole('textbox')).toHaveValue('Otros perfiles de prueba');
  await profile.getByRole('checkbox',{name:'Otros (especificar).'}).uncheck();
- await expect(profile.getByRole('textbox')).toBeHidden();
+ await expect(profile.getByRole('textbox')).toBeVisible();
+ await expect(profile.getByRole('textbox')).toHaveValue('Otros perfiles de prueba');
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
