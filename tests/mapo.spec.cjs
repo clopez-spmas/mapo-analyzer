@@ -160,6 +160,8 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  const section=page.locator('[data-text-template="instalaciones"]');
  const empty=section.locator('[data-photo-empty]');
  await expect(empty).toBeVisible();
+ await expect(empty.getByRole('button',{name:'Seleccionar o arrastrar imagen'})).toBeVisible();
+ await expect(empty.getByRole('textbox')).toHaveAttribute('placeholder','+ Introducir texto explicativo de la foto');
  const left=await empty.locator('[data-photo-image]').boundingBox(),right=await empty.locator('[data-photo-caption]').boundingBox();
  expect(left.x+left.width).toBeLessThanOrEqual(right.x+1);
  const field=empty.getByRole('textbox');
@@ -369,4 +371,46 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  await page.screenshot({path:info.outputPath('movilizaciones-movil.png'),fullPage:true});
  expect(errors).toEqual([]);
+});
+
+test('Fotografías: aspecto común en ayudas mayores, menores y sillas',async({page},info)=>{
+ test.setTimeout(120000);
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('1');
+ await page.locator('[data-room-name="0"]').fill('Centro');
+ await page.locator('#roomSetupNext').click();
+ const sample={name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')};
+ for(const [module,key] of [['Equipos de ayuda mayores disponibles','equipos'],['Ayudas menores disponibles','menores'],['Factor de sillas de ruedas (FC)','sillas']]){
+  await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:module})}).click();
+  const grid=page.locator('[data-photo-kind="'+key+'"]'),empty=grid.locator('[data-photo-empty]');
+  await expect(grid).toBeVisible();
+  await expect(grid.locator('.mapo-photo-head')).toHaveText('ImagenTexto explicativo de la foto');
+  const select=empty.getByRole('button',{name:'Seleccionar o arrastrar imagen'});
+  const field=empty.getByRole('textbox');
+  await expect(select).toBeVisible();
+  await expect(field).toBeEditable();
+  const left=await select.boundingBox(),right=await field.boundingBox();
+  expect(Math.abs(left.y-right.y)).toBeLessThan(2);expect(Math.abs(left.width-right.width)).toBeLessThan(3);
+  await field.fill('Descripción '+key);
+  const chooser=page.waitForEvent('filechooser');await select.click();await (await chooser).setFiles(sample);
+  const row=grid.locator('[data-photo-row]').first();
+  await expect(row.locator('img')).toBeVisible();
+  await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción '+key);
+  if(key==='equipos'){
+   const eq=page.locator('[data-photo-kind="equipos-registro"]');
+   await expect(eq.locator('.mapo-photo-head')).toHaveText('ImagenMarca / modelo');
+   await eq.getByRole('button',{name:'+ Introducir marca / modelo'}).click();
+   await eq.getByRole('textbox',{name:'Marca / modelo'}).fill('Grúa modelo A');
+   const file=page.waitForEvent('filechooser');await eq.getByRole('button',{name:'Seleccionar o arrastrar imagen'}).click();await (await file).setFiles(sample);
+   await expect(eq.locator('img')).toBeVisible();
+   await expect(eq.getByRole('textbox',{name:'Marca / modelo'})).toHaveValue('Grúa modelo A');
+  }
+  await page.screenshot({path:info.outputPath('fotos-'+key+'.png'),fullPage:true});
+  await page.locator('#directAccess').click();
+ }
+ // Comprobar persistencia de los registros originales.
+ await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores disponibles'})}).click();
+ await expect(page.locator('[data-equipo-modelo]')).toHaveValue('Grúa modelo A');
+ await expect(page.locator('[data-photo-kind="equipos"]').getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción equipos');
 });

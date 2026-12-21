@@ -472,3 +472,35 @@
  #formContainer .mob-turn-table .mob-section,#formContainer .mob-turn-table .mob-empty-custom{display:block;}
  #formContainer .mob-turn-table .mob-section td,#formContainer .mob-turn-table .mob-empty-custom td{display:block;}
 }
+
+/* Patrón uniforme de fotografía y descripción para todos los registros del informe. */
+#formContainer .mapo-photo-grid,.mapo-photo-grid{margin:16px 0 0;min-width:0;}
+.mapo-photo-grid h4{margin:0 0 10px;color:#005a9c;}
+.mapo-photo-head,.mapo-photo-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;}
+.mapo-photo-head span{text-align:center;font-weight:600;padding:3px 8px;}
+.mapo-photo-row{border:1px solid #cbd5e0;border-top:0;align-items:start;background:#fff;}
+.mapo-photo-head+.mapo-photo-row{border-top:1px solid #cbd5e0;}
+.mapo-photo-row+.mapo-photo-row{border-top:none;}
+.mapo-photo-cell{min-width:0;padding:12px;box-sizing:border-box;}
+.mapo-photo-cell+.mapo-photo-cell{border-left:1px solid #cbd5e0;}
+.mapo-photo-drop,.mapo-photo-caption{width:100%;min-width:0;box-sizing:border-box;border:1px dashed #0078d4;border-radius:8px;margin:0;}
+.mapo-photo-drop{display:flex;align-items:center;justify-content:center;min-height:85px;text-align:center;color:#005a9c;background:#fff;padding:10px;font-weight:700;}
+.mapo-photo-drop:hover,.mapo-photo-drag{background:#eaf4ff!important;}
+.mapo-photo-caption{display:block;min-height:85px;resize:none;overflow:hidden;padding:12px;font:inherit;line-height:1.5;color:inherit;background:#fff;text-align:left;}
+.mapo-photo-caption:placeholder-shown{padding-top:27px;padding-bottom:27px;text-align:center;}
+.mapo-photo-caption::placeholder{font-weight:700;color:#005a9c;opacity:1;}
+.mapo-photo-frame{display:flex;justify-content:center;align-items:center;width:100%;min-width:0;min-height:160px;padding:8px;border:1px solid #d5e0eb;border-radius:8px;background:#f7fafc;}
+.mapo-photo-frame img{display:block;max-width:100%;max-height:240px;object-fit:contain;}
+.mapo-photo-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:0 12px 12px;align-items:stretch;}
+.mapo-photo-actions>button,.mapo-photo-image-actions{width:100%;min-width:0;}
+.mapo-photo-image-actions{display:flex;gap:8px;}
+.mapo-photo-image-actions button{flex:1;min-width:0;}
+.mapo-photo-add{display:block;margin:0;}
+.mapo-photo-grid [role="status"]:empty{display:none;}
+@media(max-width:600px){
+ .mapo-photo-cell{padding:7px;}
+ .mapo-photo-drop,.mapo-photo-caption{font-size:.84rem;padding-left:5px;padding-right:5px;}
+ .mapo-photo-actions{gap:10px;padding:0 7px 7px;}
+ .mapo-photo-actions button{font-size:.78rem;padding:8px 4px;overflow-wrap:anywhere;}
+ .mapo-photo-image-actions{flex-wrap:wrap;}
+}
