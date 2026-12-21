@@ -193,10 +193,10 @@ function mount(host,key,f,legacyKey){
  modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelpBox.style.display=modelHelpBox.hidden?'none':'block';modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
  const modelHeader=document.createElement('div');modelHeader.hidden=true;modelHeader.style.display='none';
  modelHeader.style.cssText='display:none;margin:10px 0';const controls=document.createElement('div');controls.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';modelHelp.style.cssText='position:static';controls.append(summary,modelHelp);modelHeader.append(controls,modelHelpBox,modelPanel);
- const info=document.createElement('p');info.className='small';info.textContent='Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro; las variables se resuelven al generar el informe.';
+ modelHelpBox.textContent='Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro.';
  const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='secondary';copyButton.textContent='Copiar texto modelo';copyButton.style.marginRight='8px';
  copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(modelView.textContent);copyButton.textContent='Texto copiado';setTimeout(()=>{copyButton.textContent='Copiar texto modelo';},2000);}catch(e){const range=document.createRange();range.selectNodeContents(modelView);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyButton.textContent='Texto seleccionado: pulse Ctrl+C o Cmd+C';}};
- modelBody.append(info,modelView,copyButton,button);modelPanel.append(modelBody);
+ modelBody.append(modelView,copyButton,button);modelPanel.append(modelBody);
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
  const label=document.createElement('label');label.append(check,document.createTextNode(' Marcar texto como revisado'));
