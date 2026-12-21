@@ -652,5 +652,18 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
   await dialog.getByRole('button',{name:'Aceptar'}).click();
   await expect(dialog).toHaveCount(0);
   expect(await field.boundingBox()).toEqual(before);
+  if(kind==='wc'){
+   const height=page.locator('[data-bath-height-help]').first();
+   await expect(height).toBeVisible();
+   const heightField=height.locator('../..'),heightBefore=await heightField.boundingBox();
+   await height.click();
+   await expect(dialog).toBeVisible();
+   await expect(dialog).toContainText('Las alzas en WC para conseguir una altura de 45–50 cm se consideran adecuadas.');
+   await expect(dialog).toContainText('la configuración del puesto dificulte objetivamente la transferencia.');
+   await page.screenshot({path:info.outputPath('ayuda-altura-wc.png')});
+   await dialog.getByRole('button',{name:'Aceptar'}).click();
+   await expect(dialog).toHaveCount(0);
+   expect(await heightField.boundingBox()).toEqual(heightBefore);
+  }else await expect(page.locator('[data-bath-height-help]')).toHaveCount(0);
  }
 });
