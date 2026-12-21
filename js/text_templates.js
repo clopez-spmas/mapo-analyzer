@@ -183,12 +183,15 @@ function mount(host,key,f,legacyKey){
  const before=makeFixed(),after=makeFixed();before.textContent='Cargando texto protegido…';after.hidden=true;
  const area=document.createElement('textarea');area.rows=10;area.style.width='100%';area.value=record.texto;
  const editorLabel=document.createElement('h4');editorLabel.textContent='Redacción complementaria del técnico';
- const modelPanel=document.createElement('details');modelPanel.hidden=true;modelPanel.style.margin='10px 0';
- const summary=document.createElement('summary');summary.textContent='Consultar texto modelo (referencia editable al copiar)';
+ const modelPanel=document.createElement('details');modelPanel.hidden=true;modelPanel.open=false;modelPanel.style.margin='10px 0';
+ const summary=document.createElement('summary');summary.textContent='Mostrar texto modelo';
  const modelView=document.createElement('div');modelView.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border:1px solid #ccd5df;border-radius:6px;margin:8px 0;user-select:text';
  const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Añadir texto modelo completo';
  const info=document.createElement('p');info.className='small';info.textContent='Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro; las variables se resuelven al generar el informe.';
- modelPanel.append(summary,info,modelView,button);
+ const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='secondary';copyButton.textContent='Copiar texto modelo';copyButton.style.marginRight='8px';
+ copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(modelView.textContent);copyButton.textContent='Texto copiado';setTimeout(()=>{copyButton.textContent='Copiar texto modelo';},2000);}catch(e){const range=document.createRange();range.selectNodeContents(modelView);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyButton.textContent='Texto seleccionado: pulse Ctrl+C o Cmd+C';}};
+ modelPanel.addEventListener('toggle',()=>{summary.textContent=modelPanel.open?'Ocultar texto modelo':'Mostrar texto modelo';});
+ modelPanel.append(summary,info,modelView,copyButton,button);
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
  const label=document.createElement('label');label.append(check,document.createTextNode(' Marcar texto como revisado'));
