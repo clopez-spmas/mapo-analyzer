@@ -29,7 +29,7 @@
       if(step.title==='Factor ambiente — baños'){
         out.push({i,t:'Baños para higiene (PMB)',d:'Registro de baños para higiene y ayudas para la higiene.',bathKind:'bath'});
         out.push({i,t:'Baños con WC (PMWC)',d:'Registro de baños con WC y sus condiciones ergonómicas.',bathKind:'wc'});
-      }else out.push({i,t:step.reportKey==='organizacion'?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.title==='Habitaciones — cálculo de PMH'?'Habitaciones (PMH)':step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:step.reportKey==='organizacion'?(multi?'Descripción general del centro y específica de la unidad.':'Descripción del centro, organización del trabajo y residentes.'):descriptions[step.title]||'Datos de evaluación MAPO.'});
+      }else out.push({i,t:step.reportKey==='organizacion'?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.title==='Habitaciones — cálculo de PMH'?'Habitaciones (PMH)':step.custom==='wheelchairs'?'Sillas de ruedas (FC)':step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:step.reportKey==='organizacion'?(multi?'Descripción general del centro y específica de la unidad.':'Descripción del centro, organización del trabajo y residentes.'):descriptions[step.title]||'Datos de evaluación MAPO.'});
     });
     return out;
   }
