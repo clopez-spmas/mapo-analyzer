@@ -79,6 +79,15 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
    await cards.nth(i).click();
    await expect(page.locator('#formContainer')).toBeVisible();
    await expect(page.locator('#formContainer .dashboard-grid')).toHaveCount(0);
+   const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});
+   for(let j=0;j<await helps.count();j++){
+    const h=helps.nth(j);if(!await h.isVisible())continue;
+    const message=h.locator('..').getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
+    await expect(message).toBeHidden();
+    await h.click();await expect(message).toBeVisible();
+    await page.screenshot({path:info.outputPath('ayuda-modulo-'+i+'-'+j+'.png'),fullPage:true});
+    await h.click();await expect(message).toBeHidden();
+   }
    await page.screenshot({path:info.outputPath('modulo-'+i+'.png'),fullPage:true});
    await page.locator('#directAccess').click();
    await expect(cards.first()).toBeVisible();
