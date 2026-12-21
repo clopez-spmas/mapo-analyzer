@@ -27,7 +27,7 @@ jobs:
           key: ${{ runner.os }}-mapo-playwright-${{ hashFiles('tests/mapo.spec.cjs') }}
           restore-keys: |
             ${{ runner.os }}-mapo-playwright-
-      - run: npm install --no-save --package-lock=false @playwright/test
+      - run: npm install --no-save --package-lock=false @playwright/test jszip@3.10.1
       - run: npx playwright install --with-deps chromium
       - name: Preparar archivos publicables
         run: |
@@ -71,7 +71,7 @@ jobs:
           git archive HEAD | tar -x -C /tmp/mapo-expected
           python3 scripts/prepare_pages.py /tmp/mapo-expected "$GITHUB_SHA"
           for i in $(seq 1 18); do
-            if curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/version.json?check=$GITHUB_SHA-$i" -o /tmp/mapo-version.json && cmp -s /tmp/mapo-expected/version.json /tmp/mapo-version.json && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/?mapo_v=$GITHUB_SHA" -o /tmp/mapo-index.html && cmp -s /tmp/mapo-expected/index.html /tmp/mapo-index.html && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js?v=$GITHUB_SHA" -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/app.js?v=$GITHUB_SHA" -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/patient_types.js?v=$GITHUB_SHA" -o /tmp/mapo-patients.js && cmp -s js/patient_types.js /tmp/mapo-patients.js && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/css/hospitalizacion_visual_fix.css?v=$GITHUB_SHA" -o /tmp/mapo-visual.css && cmp -s css/hospitalizacion_visual_fix.css /tmp/mapo-visual.css; then exit 0; fi
+            if curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/version.json?check=$GITHUB_SHA-$i" -o /tmp/mapo-version.json && cmp -s /tmp/mapo-expected/version.json /tmp/mapo-version.json && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/?mapo_v=$GITHUB_SHA" -o /tmp/mapo-index.html && cmp -s /tmp/mapo-expected/index.html /tmp/mapo-index.html && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js?v=$GITHUB_SHA" -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/app.js?v=$GITHUB_SHA" -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/patient_types.js?v=$GITHUB_SHA" -o /tmp/mapo-patients.js && cmp -s js/patient_types.js /tmp/mapo-patients.js && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/css/hospitalizacion_visual_fix.css?v=$GITHUB_SHA" -o /tmp/mapo-visual.css && cmp -s css/hospitalizacion_visual_fix.css /tmp/mapo-visual.css && curl -fsSL -H 'Cache-Control: no-cache' "https://clopez-spmas.github.io/mapo-analyzer/js/word_generator.js?v=$GITHUB_SHA" -o /tmp/mapo-word.js && cmp -s js/word_generator.js /tmp/mapo-word.js; then exit 0; fi
             sleep 5
           done
           exit 1

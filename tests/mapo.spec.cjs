@@ -274,3 +274,39 @@ test('Versión publicada: recupera HTML antiguo automáticamente',async({page})=
  await page.locator('[data-study="hospitalizacion"]').click();
  await expect(page.locator('#roomCount')).toBeVisible();
 });
+
+test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({page})=>{
+ test.setTimeout(120000);
+ await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',route=>route.fulfill({path:require.resolve('jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.waitForFunction(()=>window.MAPOWordGenerator&&window.JSZip);
+ const result=await page.evaluate(async()=>{
+  const tpl=await (await fetch('plantillas/MAPO_Hospitalizacion.docx')).arrayBuffer();
+  const base={empresa:'Prueba',centroTrabajo:'Residencia de prueba',direccion:'Dirección de prueba',camas:10,nc:2,pc:3,na:5,op:4,patientTypes:{autonomo:5,colaborador:3,noColaborador:2,encamado:0}};
+  const a={...base,unidad:'Unidad A',patientProfiles:{selected:['hemiplejia','demencia','otros'],other:'Parkinson & otras condiciones <prueba>'}};
+  const b={...base,unidad:'Unidad B',patientProfiles:{selected:['fracturas'],other:'No debe aparecer'}};
+  const r={mapo:1,fs:1,fa:1,fc:1,famb:1,ff:1,nivel:'Irrelevante',details:{pmb:0,pmwc:0,pmh:0,pmamb:0}};
+  async function paragraphs(form,forms){
+   const blob=await window.MAPOWordGenerator.generate(tpl,{form,result:r},false,forms);
+   const zip=await JSZip.loadAsync(blob);
+   const xml=await zip.file('word/document.xml').async('string');
+   const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   if(doc.querySelector('parsererror'))throw Error('XML de Word no válido');
+   return Array.from(doc.getElementsByTagNameNS(ns,'p')).map(p=>Array.from(p.getElementsByTagNameNS(ns,'t')).map(e=>e.textContent).join(''));
+  }
+  return {single:await paragraphs(a,[a]),a:await paragraphs(a,[a,b]),b:await paragraphs(b,[a,b]),empty:await paragraphs({...base,unidad:'Unidad C'},[{...base}])};
+ });
+ const singleIntro='En la residencia se atiende a personas con diversas patologías:',unitIntro='En la unidad se atiende a personas con diversas patologías:';
+ const selected=['• Residentes con hemiplejia.','• Residentes con demencia o deterioro cognitivo.','• Otros: Parkinson & otras condiciones <prueba>'];
+ for(const [doc,intro] of [[result.single,singleIntro],[result.a,unitIntro]]){
+  const pos=doc.indexOf(intro);expect(pos).toBeGreaterThan(-1);
+  expect(doc.slice(pos+1,pos+4)).toEqual(selected);
+  expect(doc).not.toContain('• Residentes con fracturas.');
+  expect(doc.filter(t=>t===intro)).toHaveLength(1);
+ }
+ const pos=result.b.indexOf(unitIntro);expect(pos).toBeGreaterThan(-1);
+ expect(result.b[pos+1]).toBe('• Residentes con fracturas.');
+ expect(result.b).not.toContain(selected[0]);expect(result.b.join(' ')).not.toContain('No debe aparecer');
+ expect(result.empty).not.toContain(singleIntro);
+});

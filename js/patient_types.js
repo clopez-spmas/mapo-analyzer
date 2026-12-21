@@ -7,6 +7,15 @@
     {id:'encamado',title:'Encamado',text:'Permanece encamado y, para esta evaluación, se contabiliza además dentro de los pacientes no colaboradores.'}
   ];
   const PATIENT_PROFILES=[["pluripatologias","Persona mayor con pluripatologías."],["hemiplejia","Residente con hemiplejia."],["posquirurgico","Residente en proceso posquirúrgico."],["traumatica","Residente con patología traumática."],["demencia","Residente con demencia o deterioro cognitivo."],["psiquiatrica","Residente con patología psiquiátrica."],["neurologicas","Residente con otras patologías neurológicas."],["fracturas","Residente con fracturas."],["obesidad","Residente con obesidad."],["otros","Otros (especificar)."]];
+  // Lista descriptiva común a la pantalla y al informe Word; no afecta al índice MAPO.
+  function patientProfileReportItems(form){
+    const profile=form?.patientProfiles||{},selected=Array.isArray(profile.selected)?profile.selected:[];
+    return PATIENT_PROFILES.filter(([id])=>selected.includes(id)).map(([id,label])=>{
+      if(id==='otros'){const other=String(profile.other||'').trim();return other?'Otros: '+other:'Otros (sin especificar).';}
+      return label.replace(/^Persona mayor /,'Personas mayores ').replace(/^Residente /,'Residentes ');
+    });
+  }
+  window.MAPOPatientProfiles={reportItems:patientProfileReportItems};
   function renderPatientProfiles(){
     const saved=formData.patientProfiles||{},selected=Array.isArray(saved.selected)?saved.selected:[];
     return `<div class="patient-card patient-profile-card" role="group" aria-labelledby="patientProfileTitle"><div class="patient-card-head"><h4 id="patientProfileTitle">Perfil de los pacientes</h4></div><div class="patient-profile-options">${PATIENT_PROFILES.map(([id,label])=>{const option=`<label class="patient-profile-option"><input type="checkbox" data-patient-profile="${id}" ${selected.includes(id)?'checked':''}><span>${label}</span></label>`;return id==='otros'?`<div class="patient-profile-other-row">${option}<input id="patientProfileOther" type="text" aria-label="Especificar otros perfiles"></div>`:option;}).join('')}</div></div>`;
