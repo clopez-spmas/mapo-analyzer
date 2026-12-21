@@ -510,7 +510,7 @@
  #formContainer .mob-turn-table tr[data-custom="true"]>th,
  #formContainer .mob-turn-table tr[data-custom="true"]>td{vertical-align:top;padding-top:10px;}
  #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-name,
- #formContainer .mob-turn-table tr[data-custom="true"] .mob-count{box-sizing:border-box;height:42px;margin:0;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-count{box-sizing:border-box;height:42px;margin:0 auto;}
  #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:7px;}
  #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields button{margin:0;}
 }

@@ -348,6 +348,10 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
     const b=await count.boundingBox();
     expect(Math.abs(b.y-descriptionBounds.y)).toBeLessThan(2);
     expect(Math.abs(b.height-descriptionBounds.height)).toBeLessThan(2);
+    const key=await count.getAttribute('data-mob-key');
+    const above=await row.locator('[data-mob-key="'+key+'"]').boundingBox();
+    expect(Math.abs(b.x-above.x)).toBeLessThan(2);
+    expect(Math.abs(b.width-above.width)).toBeLessThan(2);
    }
    expect((await custom.getByRole('button',{name:'Eliminar'}).boundingBox()).y).toBeGreaterThan(descriptionBounds.y+descriptionBounds.height);
    for(const key of keys)await custom.locator('[data-mob-key="'+key+'"]').fill('2');
