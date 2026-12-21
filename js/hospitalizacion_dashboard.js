@@ -23,19 +23,19 @@
     'Factor formación (FF)':'Evaluación del factor FF.'
   };
   function groupsForStudy(){
-    const steps=MAPO_STUDIES?.[selectedStudy]?.steps||[];
+    const steps=MAPO_STUDIES?.[selectedStudy]?.steps||[],multi=(window.MAPOMultiRoom?.state?.rooms?.length||1)>1;
     const out=[];
     steps.forEach((step,i)=>{
       if(step.title==='Factor ambiente — baños'){
         out.push({i,t:'Baños para higiene (PMB)',d:'Registro de baños para higiene y ayudas para la higiene.',bathKind:'bath'});
         out.push({i,t:'Baños con WC (PMWC)',d:'Registro de baños con WC y sus condiciones ergonómicas.',bathKind:'wc'});
-      }else out.push({i,t:step.reportKey==='organizacion'&&window.MAPOTextTemplates?'Descripción del centro y de la unidad':step.title==='Habitaciones — cálculo de PMH'?'Habitaciones (PMH)':step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:descriptions[step.title]||'Datos de evaluación MAPO.'});
+      }else out.push({i,t:step.reportKey==='organizacion'&&window.MAPOTextTemplates?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.title==='Habitaciones — cálculo de PMH'?'Habitaciones (PMH)':step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:step.reportKey==='organizacion'&&!multi?'Descripción del centro, organización del trabajo y residentes.':descriptions[step.title]||'Datos de evaluación MAPO.'});
     });
     return out;
   }
   function status(i){
     const step=MAPO_STUDIES?.[selectedStudy]?.steps?.[i];if(!step)return 'Pendiente';
-    if(step.custom==='reportDescription'){if(window.MAPOTextTemplates){const key=step.reportKey==='organizacion'?'unidad':step.reportKey,r=formData.informeDescriptivo?.textosModelo?.[key];return r?'En curso':'Pendiente';}return formData.informeDescriptivo?.[step.reportKey]?'Completado':'Pendiente';}
+    if(step.custom==='reportDescription'){if(window.MAPOTextTemplates){const key=step.reportKey==='organizacion'?((window.MAPOMultiRoom?.state?.rooms?.length||1)>1?'unidad':'centro_unico'):step.reportKey,r=formData.informeDescriptivo?.textosModelo?.[key]||((key==='centro_unico'&&window.MAPOTextTemplates.recordFor(formData,key).texto)?true:null);return r?'En curso':'Pendiente';}return formData.informeDescriptivo?.[step.reportKey]?'Completado':'Pendiente';}
     if(step.custom==='reportMinorAids')return Object.keys(formData.informeDescriptivo?.ayudasMenores||{}).length?'En curso':'Pendiente';
     if(step.custom==='reportEquipment')return (formData.informeDescriptivo?.equipos||[]).length?'En curso':'Pendiente';
     if(step.custom==='pmh')return (formData.roomTypes||[]).length?'En curso':'Pendiente';
