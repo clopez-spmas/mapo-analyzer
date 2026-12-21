@@ -20,6 +20,7 @@ for(const units of [1,2]){
   const show=center.getByRole('button',{name:'Mostrar texto modelo',exact:true});
   await expect(show).toBeVisible();
   await expect(center.getByText('Planta tercera',{exact:false})).toBeHidden();
+  await expect(center.getByText('Consultar texto automático del informe (datos del estudio). Este texto se incorporará al informe de forma automática',{exact:true})).toBeVisible();
   const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
   const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
   await expect(message).toBeHidden();
@@ -79,7 +80,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
    await cards.nth(i).click();
    await expect(page.locator('#formContainer')).toBeVisible();
    await expect(page.locator('#formContainer .dashboard-grid')).toHaveCount(0);
-   if(i===0)await expect(page.getByText('Consultar texto automático del informe (datos del estudio). Este texto se incorporará al informe de forma automática',{exact:true})).toBeVisible();
+   if(i===0){await expect(page.locator('#formContainer [data-text-template]')).toHaveCount(0);await expect(page.getByRole('button',{name:'Mostrar texto modelo',exact:true})).toHaveCount(0);}
    const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});
    for(let j=0;j<await helps.count();j++){
     const h=helps.nth(j);if(!await h.isVisible())continue;
