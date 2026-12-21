@@ -21,7 +21,7 @@ for(const units of [1,2]){
   await expect(show).toBeVisible();
   await expect(center.getByText('Planta tercera',{exact:false})).toBeHidden();
   const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
-  const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro.',{exact:true});
+  const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
   await expect(message).toBeHidden();
   await help.click();await expect(message).toBeVisible();
   await help.click();await expect(message).toBeHidden();
