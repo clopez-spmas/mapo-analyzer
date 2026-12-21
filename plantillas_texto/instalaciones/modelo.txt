@@ -1,1 +1,10 @@
-Describa los espacios, accesos, dimensiones y características ergonómicas observadas.
+La residencia dispone de un total de XXX habitaciones, de las que XXX son individuales y XXX son dobles. Están distribuidas de la siguiente forma:
+- Primera planta: XXX habitaciones dobles y XXX habitaciones individuales.
+- Segunda planta: XXX habitaciones dobles y XXX habitaciones individuales. En las habitaciones individuales (tipo A), el espacio entre cama y pared es de 145 cm, y entre los pies de la cama y la pared de enfrente de 80 cm.
+En las habitaciones dobles (tipo B), el espacio entre cama y cama es de 156 cm, y entre los pies de las camas y la pared de enfrente de 90 cm.
+En las habitaciones se dispone de sillón de descanso, cuyo asiento está a una altura de 46 cm. La anchura de las puertas de los dos tipos de habitación es de 100 cm.
+Las camas son todas ellas de altura regulable, con ruedas con 3 nodos de articulación (4 secciones) y barras laterales desmontables. La regulación en altura y las distintas partes de las camas son eléctricas. Disponen de espacio bajo la cama para facilitar el uso de grúas y de quinta rueda.
+Del total de las camas disponibles, 5 son camas de cota ultrabaja.
+
+Cada una de las habitaciones de la residencia dispone de baño con inodoro, lavabo y ducha. Los baños de las habitaciones individuales tienen las mismas características que los baños de las habitaciones dobles. Disponen de espacio suficiente para el uso de ayudas, la anchura de las puertas es superior a 85 cm, las puertas son abatibles y no se observa presencia de obstáculos fijos. La altura del WC es inferior a 50 cm, tienen barras de apoyo lateral en el WC adecuadas y el espacio medido entre el WC y la pared es superior a 80 cm.
+Además, se dispone de cuatro baños centrales con WC en planta baja, dos en el salón con iguales características y dos en el pasillo para usuarios de la unidad de altos cuidados de menores dimensiones que los del salón. Disponen de espacio suficiente para el uso de silla de ruedas, la altura del WC es inferior a 50 cm, tienen barras de apoyo lateral en el WC adecuadas y el espacio medido entre el WC y la pared es superior a 80 cm. Las puertas de acceso son abatibles y su anchura es superior a 85 cm.

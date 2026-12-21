@@ -1,1 +1,74 @@
-Describa las rutinas de mañana, tarde y noche, indicando horarios, movilizaciones y ayudas utilizadas.
+07:00-09:30 h: Levantamiento de los residentes, aseo e higiene personal, uso del WC, ducha y posterior posicionamiento en la silla de ruedas, en caso necesario.
+Las movilizaciones de los residentes no colaboradores se realizan mediante grúas de elevación total o manualmente sin ayudas, con la intervención de dos trabajadores. Para los residentes parcialmente colaboradores se utilizan grúas de bipedestación o se realizan movilizaciones manuales sin ayudas, con la intervención de uno o dos trabajadores.
+Durante esta rutina se realizan las siguientes movilizaciones:
+3 LTA: de la cama a la silla de ruedas, de la silla de ruedas al WC y del WC a la silla de ruedas, mediante grúa de elevación total.
+2 LTM: de la cama a la silla de ruedas y de la silla de ducha a la silla de ruedas, sin ayudas.
+4 LPA: de la cama a la silla de ruedas, de la silla de ruedas al WC y viceversa, y de la silla de ducha a la silla de ruedas, mediante grúa de bipedestación.
+5 LPM: de la cama a la silla de ruedas, de la silla de ruedas al WC y viceversa, y de la silla de ruedas a la silla de ducha y viceversa, sin ayudas.
+Durante esta franja horaria se produce el cambio de turno de noche a mañana.
+
+09:00 h: Desayuno en el comedor. Se realizan transferencias de los residentes desde la silla de ruedas a la silla de comedor y viceversa. Parte de los residentes no colaboradores permanecen en sus sillas de ruedas.
+Los levantamientos totales se realizan manualmente con la intervención de dos trabajadores y los parciales con la intervención de un trabajador, utilizando cinturones de transferencia o sin equipos de ayuda.
+2 LTM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+2 LPA: de la silla de ruedas a la silla de comedor y viceversa, mediante cinturón de transferencia.
+2 LPM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+10:00 h: Acompañamiento de los residentes al WC. Las movilizaciones se realizan mediante grúas de elevación total, grúas de bipedestación o manualmente sin ayudas. En los levantamientos totales intervienen dos trabajadores y en los parciales uno o dos trabajadores.
+2 LTA: de la silla de ruedas al WC y viceversa, mediante grúa de elevación total.
+2 LPA: de la silla de ruedas al WC y viceversa, mediante grúa de bipedestación.
+2 LPM: de la silla de ruedas al WC y viceversa, sin ayudas.
+10:00-12:00 h: Desarrollo de las actividades propias de la residencia, que no implican movilizaciones de residentes.
+13:00-15:00 h: Comida en el comedor. Se realizan transferencias de los residentes desde la silla de ruedas a la silla de comedor y viceversa. En los levantamientos totales intervienen dos trabajadores y en los parciales un trabajador.
+2 LTM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+2 LPA: de la silla de ruedas a la silla de comedor y viceversa, mediante cinturón de transferencia.
+2 LPM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+Durante esta franja horaria se produce el cambio de turno de mañana a tarde.
+15:00 h: Acompañamiento de los residentes al WC y preparación para la siesta, que se realiza en cama o butaca, dependiendo del residente.
+Para los levantamientos totales se utilizan grúas de elevación total o se realizan movilizaciones manuales sin ayudas, con la intervención de dos trabajadores. Para los levantamientos parciales se utilizan grúas de bipedestación, cinturones de transferencia o se realizan movilizaciones sin ayudas, con la intervención de uno o dos trabajadores.
+3 LTA: de la silla de ruedas al WC, del WC a la silla de ruedas y de la silla de ruedas a la cama, mediante grúa de elevación total.
+2 LTM: de la silla de ruedas a la cama y de la silla de ruedas a la butaca, sin ayudas.
+4 LPA: de la silla de ruedas al WC y viceversa y de la silla de ruedas a la cama o butaca, mediante grúa de bipedestación o cinturón de transferencia.
+4 LPM: de la silla de ruedas al WC y viceversa, de la silla de ruedas a la cama y de la silla de ruedas a la butaca, sin ayudas.
+15:30-16:00 h: Finalización del periodo de descanso. Se realizan transferencias de los residentes desde la cama o butaca a la silla de ruedas. En los levantamientos totales intervienen dos trabajadores y en los parciales uno o dos trabajadores.
+2 LTA: de la cama a la silla de ruedas y de la butaca a la silla de ruedas, mediante grúa de elevación total.
+2 LTM: de la cama a la silla de ruedas y de la butaca a la silla de ruedas, sin ayudas.
+2 LPA: de la cama a la silla de ruedas y de la butaca a la silla de ruedas, mediante grúa de bipedestación.
+2 LPM: de la cama a la silla de ruedas y de la butaca a la silla de ruedas, sin ayudas.
+16:30 h: Merienda de los residentes, que permanecen en la silla de ruedas o en la silla de comedor, en función de su capacidad de movilidad. Las movilizaciones de los residentes parcialmente colaboradores se realizan con la intervención de un trabajador.
+2 LPA: de la silla de ruedas a la silla de comedor y viceversa, mediante cinturón de transferencia.
+2 LPM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+17:00 h: Acompañamiento de los residentes al WC. Se realizan levantamientos totales con la intervención de dos trabajadores y levantamientos parciales con la intervención de uno o dos trabajadores.
+2 LTA: de la silla de ruedas al WC y viceversa, mediante grúa de elevación total.
+2 LTM: de la silla de ruedas al WC y viceversa, sin ayudas.
+2 LPA: de la silla de ruedas al WC y viceversa, mediante grúa de bipedestación.
+2 LPM: de la silla de ruedas al WC y viceversa, sin ayudas.
+17:00-19:30 h: Periodo destinado a visitas familiares y actividades libres o dirigidas, que no implican movilizaciones de residentes.
+19:30-21:00 h: Cena en el comedor. Se realizan transferencias de los residentes desde la silla de ruedas a la silla de comedor y viceversa. En los levantamientos totales intervienen dos trabajadores y en los parciales un trabajador.
+2 LTM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+2 LPA: de la silla de ruedas a la silla de comedor y viceversa, mediante cinturón de transferencia.
+2 LPM: de la silla de ruedas a la silla de comedor y viceversa, sin ayudas.
+21:00 h: Acompañamiento de los residentes al WC. En los levantamientos totales intervienen dos trabajadores y en los parciales uno o dos trabajadores.
+2 LTA: de la silla de ruedas al WC y viceversa, mediante grúa de elevación total.
+2 LTM: de la silla de ruedas al WC y viceversa, sin ayudas.
+2 LPA: de la silla de ruedas al WC y viceversa, mediante grúa de bipedestación.
+2 LPM: de la silla de ruedas al WC y viceversa, sin ayudas.
+22:00-22:30 h: Preparación de los residentes para el descanso nocturno. Se realizan transferencias desde la silla de ruedas a la cama, así como reposicionamientos hacia la cabecera de la cama.
+En los levantamientos totales intervienen dos trabajadores y en los parciales uno o dos trabajadores.
+2 LTA: de la silla de ruedas a la cama mediante grúa de elevación total y reposicionamiento hacia la cabecera de la cama mediante sábana deslizante.
+2 LTM: de la silla de ruedas a la cama y reposicionamiento hacia la cabecera de la cama, sin ayudas.
+2 LPA: de la silla de ruedas a la cama mediante grúa de bipedestación y reposicionamiento hacia la cabecera de la cama mediante sábana deslizante.
+2 LPM: de la silla de ruedas a la cama y reposicionamiento hacia la cabecera de la cama, sin ayudas.
+Durante esta franja horaria se produce el cambio de turno de tarde a noche.
+
+22:30-07:00 h: Se realizan tres rondas de atención nocturna, durante las cuales se llevan a cabo tareas de higiene, cambios de absorbentes, reposicionamientos hacia la cabecera de la cama y cambios posturales.
+Las movilizaciones se realizan tanto mediante sábanas deslizantes como manualmente sin ayudas. En las movilizaciones totales intervienen dos trabajadores y en las parciales uno o dos trabajadores.
+En cada una de las tres rondas se realizan:
+2 LTA: reposicionamiento hacia la cabecera de la cama y cambio postural mediante sábana deslizante, sin colaboración física del residente.
+2 LTM: reposicionamiento hacia la cabecera de la cama y cambio postural sin ayudas ni colaboración física del residente.
+2 LPA: reposicionamiento hacia la cabecera de la cama y cambio postural mediante sábana deslizante, con colaboración parcial del residente.
+2 LPM: reposicionamiento hacia la cabecera de la cama y cambio postural sin ayudas, con colaboración parcial del residente.
+
+Por tanto, considerando las tres rondas nocturnas, se contabilizan 6 LTA, 6 LTM, 6 LPA y 6 LPM.
+
+Durante el turno de noche: Acompañamiento al WC, a demanda, de aquellos residentes que no requieren cambios de absorbentes. En el caso de los residentes parcialmente colaboradores que precisan asistencia física, las movilizaciones se realizan manualmente sin ayudas, con la intervención de un trabajador.
+Se supone que esta rutina se realiza habitualmente una vez durante el turno de noche.
+- 2 LPM: de la silla de ruedas al WC y viceversa, sin ayudas.

@@ -1,1 +1,13 @@
-Describa la distribución del edificio, las zonas comunes y los servicios asistenciales.
+Se trata de un edificio con una distribución en xxx plantas:
+
+Planta baja principal
+Es la planta se sitúa: Recepción, despachos (dirección, trabajador social, médico, enfermería), sala rehabilitación, zona lavandería-plancha, vestuarios, aseos, sala multiusos, comedor, peluquería, cocina y despensa.
+
+Planta primera
+Se ubica las habitaciones con aseo incorporado, para dar más privacidad a los residentes, y una sala de estar de planta.
+
+Planta segunda
+Se ubica las habitaciones con aseo incorporado, para dar más privacidad a los residentes, y una sala office.
+
+Planta tercera
+Se ubica un área administrativa-almacén, taller de mantenimiento y terraza transitable.

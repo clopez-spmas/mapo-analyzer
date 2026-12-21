@@ -1,1 +1,7 @@
-
+El personal que realiza movilizaciones manuales de personas está formado por {{trabajadores_movilizacion}} personas trabajadoras en diferentes turnos.
+Se realizan 3 turnos con los siguientes horarios: {{horarios_turnos}}.
+En los turnos de mañana, tarde y noche hay {{personal_jornada_completa}} personas trabajadoras a jornada completa.
+Además, como refuerzo, hay {{personal_jornada_parcial}} personas trabajadoras a jornada parcial.
+En la unidad evaluada residen {{pacientes}} personas, a fecha de la toma de datos.
+Del total, {{na}} de ellas son no autónomos (NA). De los residentes no autónomos, {{nc}} son no colaboradores (NC) y {{pc}} son parcialmente colaboradores.
+Un paciente o residente es no colaborador cuando debe ser levantado completamente porque no puede proporcionar ayuda física efectiva para su movilización. El parcialmente colaborador se levanta o mueve parcialmente, conserva cierta capacidad motora que le permite participar en su movilización, aunque requiera ayuda.

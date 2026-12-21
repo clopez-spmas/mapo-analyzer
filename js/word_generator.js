@@ -206,7 +206,7 @@ async function insertEquipmentPhotos(zip,xml,f){
  const para=/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g;
  const matches=[...xml.matchAll(para)];
  const plain=p=>[...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(x=>x[1]).join('').trim();
- const found=matches.find(m=>plain(m[0])==='{tabla_fotos_equipos}')||matches.find(m=>plain(m[0])==='{descripcion_equipos}'&&!f.informeDescriptivo?.textosModelo?.equipos);
+ const found=matches.find(m=>plain(m[0])==='{tabla_fotos_equipos}')||matches.find(m=>plain(m[0])==='{descripcion_equipos}'&&!window.MAPOTextTemplates&&!f.informeDescriptivo?.textosModelo?.equipos);
  const heading=matches.find(m=>/^Equipos de ayuda disponibles\s*:/i.test(plain(m[0])));
  if(!found&&!heading)throw Error('No se encontró la sección Equipos de ayuda disponibles en la plantilla.');
  const relsPath='word/_rels/document.xml.rels',relFile=zip.file(relsPath);
@@ -1622,22 +1622,24 @@ function preserveWordWhitespace(xml){
  return new XMLSerializer().serializeToString(doc);
 }
 async function descriptiveBlocks(f,forms=[f]){
- const engine=window.MAPOTextTemplates,records=f.informeDescriptivo?.textosModelo||{},out={};
+ const engine=window.MAPOTextTemplates,out={};
  if(!engine)return out;
  const rawValues=engine.values(f,forms);
  const run=(text,b=false,i=false)=>'<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/>'+(b?'<w:b/>':'')+(i?'<w:i/>':'')+'</w:rPr>'+String(text).split(/\r?\n/).map(t=>'<w:t xml:space="preserve">'+xesc(t)+'</w:t>').join('<w:br/>')+'</w:r>';
  const para=content=>'<w:p><w:pPr><w:jc w:val="left"/></w:pPr>'+content+'</w:p>';
- for(const [key,record] of Object.entries(records)){
-  if(!['centro','unidad','organizacion','frecuencia','instalaciones','equipos','menores','sillas','formacion'].includes(key))continue;
+ for(const key of Object.keys(engine.sectionNames)){
+  const record=engine.recordFor(f,key);
   const vals=engine.justifiedValues(rawValues,record);
-  const required=engine.resolve(await engine.load(key,'obligatorio'),vals).text;
-  let block=required?para(run(required)):'';
+  const parts=engine.splitTemplate(await engine.load(key,'obligatorio'));
+  const before=engine.resolve(parts.before,vals).text,after=engine.resolve(parts.after,vals).text;
+  let block=before?para(run(before)):'';
   if(record.html){
    const doc=new DOMParser().parseFromString(record.html,'text/html');
    function inline(n,b=false,i=false){if(n.nodeType===3)return run(engine.resolve(n.textContent,vals).text,b,i);if(n.nodeType!==1)return '';if(n.tagName==='BR')return '<w:r><w:br/></w:r>';return Array.from(n.childNodes).map(c=>inline(c,b||['B','STRONG'].includes(n.tagName),i||['I','EM'].includes(n.tagName))).join('');}
    function emit(n){if(n.nodeType===1&&['UL','OL'].includes(n.tagName))return Array.from(n.children).filter(c=>c.tagName==='LI').map((c,j)=>para(run(n.tagName==='OL'?(j+1)+'. ':'• ')+inline(c))).join('');if(n.nodeType===1&&['DIV','P'].includes(n.tagName)&&Array.from(n.children).some(c=>['UL','OL','DIV','P'].includes(c.tagName)))return Array.from(n.childNodes).map(emit).join('');return para(inline(n));}
    block+=Array.from(doc.body.childNodes).map(emit).join('');
   }else if(record.texto)block+=para(run(engine.resolve(record.texto,vals).text));
+  if(after)block+=para(run(after));
   out[key]=block;
  }
  return out;
@@ -1667,19 +1669,21 @@ async function insertDescriptivePhotos(zip,xml,f){
  zip.file(relPath,rels);zip.file('[Content_Types].xml',ct);return xml;
 }
 async function insertDescriptiveBlocks(xml,f){
+ if(!window.MAPOTextTemplates)return xml;
  const blocks=await descriptiveBlocks(f);
- const markers={organizacion:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
- const headings={menores:/^(?:ayudas menores|factor ayudas menores)\b/i,sillas:/^(?:sillas de ruedas|factor sillas de ruedas)\b/i};
- for(const [key,content] of Object.entries(blocks)){
-  const block=content+((f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'');
-  if(key==='centro'||key==='unidad'||!block)continue;
+ const markers={unidad:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
+ const photo=(key)=>(f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'';
+ const heading=(title)=>'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>'+xesc(title)+'</w:t></w:r></w:p>';
+ for(const [key,markerName] of Object.entries(markers)){
+  let block=(blocks[key]||'')+photo(key);
+  if(key==='equipos')for(const [sub,title] of [['menores','Ayudas menores'],['sillas','Sillas de ruedas']]){
+   const content=(blocks[sub]||'')+photo(sub);if(content)block+=heading(title)+content;
+  }
   const paragraphs=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)];
   const plain=p=>[...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join('').trim();
-  const marker=markers[key]&&paragraphs.find(p=>plain(p[0])==='{'+markers[key]+'}');
-  if(marker){xml=xml.slice(0,marker.index)+block+xml.slice(marker.index+marker[0].length);continue;}
-  const heading=headings[key]&&paragraphs.find(p=>headings[key].test(plain(p[0])));
-  if(heading){const at=heading.index+heading[0].length;xml=xml.slice(0,at)+block+xml.slice(at);}
-  else throw Error('No se encuentra el apartado descriptivo '+key+' en la plantilla Word.');
+  const marker=paragraphs.find(p=>plain(p[0])==='{'+markerName+'}');
+  if(!marker){if(block)throw Error('No se encuentra el apartado descriptivo '+key+' en la plantilla Word.');continue;}
+  xml=xml.slice(0,marker.index)+block+xml.slice(marker.index+marker[0].length);
  }
  return xml;
 }
@@ -1706,7 +1710,8 @@ async function generate(template,providedData,keepPlanning=false){
  xml=await insertDescriptiveBlocks(xml,f);
  xml=await insertDescriptivePhotos(zip,xml,f);
  if(!keepPlanning){const center=(await descriptiveBlocks(f)).centro;if(center){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción general del centro.');xml=xml.slice(0,marker.index)+'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Descripción general del centro</w:t></w:r></w:p>'+center+xml.slice(marker.index);}}
- const unitDescription=(await descriptiveBlocks(f)).unidad;if(unitDescription){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción de la unidad.');xml=xml.slice(0,marker.index)+unitDescription+xml.slice(marker.index);}
+
+ if(window.MAPOTextTemplates)xml=xml.replace(/<w:t([^>]*)>Factores organizativos<\/w:t>/,'<w:t$1>Descripción específica de la unidad</w:t>');
  xml=replaceScalarMarkers(xml,f,r);
  xml=replaceConclusionsSummary(xml,r);
  xml=selectRiskConclusion(xml,r);

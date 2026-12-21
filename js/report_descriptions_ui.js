@@ -84,8 +84,13 @@ function read(){
 }
 function renderDescription(step){
  const d=ensure();
- $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
- if(window.MAPOTextTemplates)window.MAPOTextTemplates.mount($('formContainer'),step.reportKey,formData,step.reportKey);
+ $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportKey==='organizacion'&&window.MAPOTextTemplates?'Descripción del centro y de la unidad':step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
+ if(window.MAPOTextTemplates){
+  if(step.reportKey==='organizacion'){
+   window.MAPOTextTemplates.mount($('formContainer'),'centro',formData);
+   window.MAPOTextTemplates.mount($('formContainer'),'unidad',formData,'organizacion');
+  }else window.MAPOTextTemplates.mount($('formContainer'),step.reportKey,formData,step.reportKey);
+ }
  else {
  const area=document.createElement('textarea');area.id='mapoReportDescription';area.rows=12;area.style.width='100%';area.value=d[step.reportKey]||'';$('formContainer').append(area);area.addEventListener('input',read);
  }

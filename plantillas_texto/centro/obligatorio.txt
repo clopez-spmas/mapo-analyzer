@@ -1,5 +1,3 @@
-Centro de trabajo: {{centro}}.
-Empresa: {{empresa}}.
-Dirección: {{direccion}}.
-Unidades evaluadas: {{unidades}}.
-Habitaciones registradas: {{habitaciones_estudio}}. Camas registradas: {{camas_estudio}}.
+El centro residencial para personas mayores {{centro}}, gestionado por la empresa {{empresa}}, se encuentra ubicado en {{direccion}}. Se trata de un recurso asistencial destinado a la atención de personas mayores, tanto válidas como en situación de dependencia, concebido para estancias permanentes y temporales, así como para procesos de recuperación y rehabilitación.
+El centro dispone de un total de {{habitaciones_estudio}} habitaciones y {{camas_estudio}} camas.
+[[REDACCION_OPCIONAL]]

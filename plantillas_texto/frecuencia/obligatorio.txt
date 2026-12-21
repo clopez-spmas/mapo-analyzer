@@ -1,2 +1,4 @@
-Movilizaciones registradas por turno:
-{{movilizaciones_turnos}}
+Durante la jornada se realizan las siguientes rutinas asistenciales y movilización de residentes.
+[[REDACCION_OBLIGATORIA]]
+Levantamiento Total Manual: LTM; Levantamiento Total Ayudado: LTA
+Levantamiento Parcial Manual: LPM; Levantamiento Parcial Ayudado: LPA
