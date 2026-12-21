@@ -207,7 +207,7 @@ function mount(host,key,f,legacyKey){
  area.addEventListener('input',save);check.addEventListener('change',()=>{refresh();record.revisado=check.checked;window.MAPOCloseGuard?.markDirty();});
  let model='';button.onclick=()=>{if(model.trim()){rich.appendText(model);status.textContent='Modelo añadido. Revise y adapte el contenido antes de marcarlo como revisado.';refresh();}};
  const reasons=document.createElement('div');
- const generated=document.createElement('details');generated.open=false;const generatedTitle=document.createElement('summary');generatedTitle.textContent='Consultar texto automático del informe (datos del estudio)';generated.append(generatedTitle,before,after);if(key==='centro'){
+ const generated=document.createElement('details');generated.open=false;const generatedTitle=document.createElement('summary');generatedTitle.textContent='Consultar texto automático del informe (datos del estudio). Este texto se incorporará al informe de forma automática';generated.append(generatedTitle,before,after);if(key==='centro'){
  const titleRow=document.createElement('div');titleRow.className='step-title-row';
  const help=document.createElement('button');help.type='button';help.className='help-trigger';help.textContent='?';help.setAttribute('aria-label','Ayuda sobre la descripción general del centro');help.setAttribute('aria-expanded','false');
  const helpBox=document.createElement('div');helpBox.className='help-popover';helpBox.hidden=true;helpBox.style.display='none';helpBox.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';
