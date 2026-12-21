@@ -222,7 +222,6 @@ function mount(host,key,f,legacyKey){
  load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{before.textContent=e.message;});
  load(key,'modelo').then(t=>{model=t;modelView.textContent=t;modelPanel.hidden=!t.trim();modelHeader.hidden=!t.trim();modelHeader.style.display=t.trim()?'block':'none';}).catch(e=>{status.textContent=e.message;});
  function refreshConnected(){if(section.isConnected)refresh();else{host.removeEventListener('input',refreshConnected);host.removeEventListener('change',refreshConnected);}}host.addEventListener('input',refreshConnected);host.addEventListener('change',refreshConnected);
- if(key==='centro'){const notice=document.createElement('p');notice.className='small';notice.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';title.after(notice);}
  return section;
 }
 window.MAPOTextTemplates={workerStudyCounts,sectionKeys,values,resolve,load,mount,richEditor,validate,justifiedValues,splitTemplate,recordFor,sectionNames};
