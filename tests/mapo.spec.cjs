@@ -158,3 +158,17 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  await expect.poll(aligned).toBeTruthy();
  await page.screenshot({path:info.outputPath('instalaciones-fotos.png'),fullPage:true});
 });
+
+test('Otras personas MMP: blanco inicial y cero explícito',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('1');
+ await page.locator('[data-room-name="0"]').fill('Centro');
+ await page.locator('#roomSetupNext').click();
+ await page.locator('.dashboard-card').filter({hasText:'Personas trabajadoras que realizan MMP'}).click();
+ const f=page.locator('#field_otrosTrabajadoresMMP');
+ await expect(f).toHaveValue('');
+ await f.fill('0'); await f.blur(); await expect(f).toHaveValue('0');
+ await f.fill(''); await f.blur(); await expect(f).toHaveValue('');
+ await page.locator('[data-page="partial"]').click(); await expect(f).toHaveValue('');
+});
