@@ -212,7 +212,14 @@ function mount(host,key,f,legacyKey){
  area.addEventListener('input',save);check.addEventListener('change',()=>{refresh();record.revisado=check.checked;window.MAPOCloseGuard?.markDirty();});
  let model='';button.onclick=()=>{if(model.trim()){rich.appendText(model);status.textContent='Modelo añadido. Revise y adapte el contenido antes de marcarlo como revisado.';refresh();}};
  const reasons=document.createElement('div');
- const generated=document.createElement('details');generated.open=false;const generatedTitle=document.createElement('summary');generatedTitle.textContent='Consultar texto automático del informe (datos del estudio)';generated.append(generatedTitle,before,after);section.append(title,generated,editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
+ const generated=document.createElement('details');generated.open=false;const generatedTitle=document.createElement('summary');generatedTitle.textContent='Consultar texto automático del informe (datos del estudio)';generated.append(generatedTitle,before,after);if(key==='centro'){
+ const titleRow=document.createElement('div');titleRow.className='step-title-row';
+ const help=document.createElement('button');help.type='button';help.className='help-trigger';help.textContent='?';help.setAttribute('aria-label','Ayuda sobre la descripción general del centro');help.setAttribute('aria-expanded','false');
+ const helpBox=document.createElement('div');helpBox.className='help-popover';helpBox.hidden=true;helpBox.style.display='none';helpBox.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';
+ help.onclick=()=>{helpBox.hidden=!helpBox.hidden;helpBox.style.display=helpBox.hidden?'none':'block';help.setAttribute('aria-expanded',String(!helpBox.hidden));};
+ titleRow.append(title,help,helpBox);section.append(titleRow);
+ }else section.append(title);
+ section.append(generated,editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
  if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record);
  let mandatoryTemplate=null;
  function refresh(){
