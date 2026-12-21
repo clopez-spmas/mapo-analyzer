@@ -172,6 +172,12 @@ async function validate(forms){
 }
 function mount(host,key,f,legacyKey){
  const mr=window.MAPOMultiRoom?.state;
+ if((mr?.rooms?.length||1)<=1&&['centro','unidad','centro_unico'].includes(key)){
+  key='centro_unico';
+  const existing=host.querySelector('[data-text-template="centro_unico"]');
+  if(existing)return existing;
+  host.querySelectorAll('[data-text-template="centro"],[data-text-template="unidad"]').forEach(el=>el.remove());
+ }
  const owner=key==='centro'&&mr?.rooms?.length&&mr.active!==0?(mr.rooms[0].formData||(mr.rooms[0].formData={})):f;
  const d=owner.informeDescriptivo||(owner.informeDescriptivo={}),records=d.textosModelo||(d.textosModelo={});
  const record=records[key]||(records[key]={...recordFor(owner,key)});record.texto=String(record.texto||'');
