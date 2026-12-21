@@ -13,6 +13,14 @@ function deficiencies(rows,name,count,criteria,bad=true){
  if(!active.every(x=>String(x[name]||'').trim()&&criteria.every(([k])=>typeof x[k]==='boolean')))return null;
  return active.map(x=>{const problems=criteria.filter(([k])=>x[k]===bad).map(([,label])=>label);return x[name]+' ('+x[count]+'): '+(problems.length?problems.join('; '):'Sin deficiencias en los criterios registrados');}).join('\n');
 }
+// Cada registro corresponde a una unidad. No se convierte un total del centro en dotaciones ficticias.
+function workerStudyCounts(forms){
+ const integer=v=>known(v)&&Number.isSafeInteger(Number(v))?Number(v):null;
+ const category=key=>{const values=forms.map(f=>integer(key==='otrosTrabajadoresMMP'&&(f[key]==null||f[key]==='')?0:f[key]));return values.length&&values.every(v=>v!==null)&&Number.isSafeInteger(values.reduce((a,b)=>a+b,0))?values.reduce((a,b)=>a+b,0):null;};
+ const enfermeria=category('auxEnfermeria'),geriatria=category('auxGeriatria'),otros=category('otrosTrabajadoresMMP');
+ const total=[enfermeria,geriatria,otros].every(v=>v!==null)&&Number.isSafeInteger(enfermeria+geriatria+otros)?enfermeria+geriatria+otros:null;
+ return {enfermeria,geriatria,otros,total};
+}
 function values(f,forms=[f]){
 const d=f.informeDescriptivo||{},p=f.patientTypes||{},minor=d.ayudasMenores||{};
 const minors=[...Object.entries(labels).map(([k,t])=>({tipo:t,numero:minor[k]?.presencia===false?0:minor[k]?.presencia===true?minor[k]?.numero:null})),...(d.ayudasMenoresAdicionales||[]).map(x=>({tipo:x.descripcion,numero:x.presencia===false?0:x.presencia===true?x.numero:null}))];
@@ -27,6 +35,7 @@ const numeric=v=>known(v)?Number(v):null;
 const count=v=>known(v)&&Number.isSafeInteger(Number(v))?Number(v):null;
 const enfermeria=count(f.auxEnfermeria),geriatria=count(f.auxGeriatria),otros=count(f.otrosTrabajadoresMMP==null||f.otrosTrabajadoresMMP===''?0:f.otrosTrabajadoresMMP),limitacion=count(f.personalLimitacionMMP);
 const workersTotal=[enfermeria,geriatria,otros].every(v=>v!==null)?enfermeria+geriatria+otros:null;
+const studyWorkers=workerStudyCounts(forms);
 // Los horarios tienen filas de reserva vacías. Sumar personas, sin ponderar horas ni días.
 function schedulePeople(rows){
  if(!Array.isArray(rows))return null;
@@ -54,6 +63,10 @@ auxiliares_enfermeria:enfermeria,
 auxiliares_geriatria:geriatria,
 otros_trabajadores_mmp:otros,
 trabajadores_movilizacion:workersTotal,
+auxiliares_enfermeria_estudio:studyWorkers.enfermeria,
+auxiliares_geriatria_estudio:studyWorkers.geriatria,
+otros_trabajadores_mmp_estudio:studyWorkers.otros,
+trabajadores_movilizacion_estudio:studyWorkers.total,
 personal_jornada_completa:personalCompleto,
 personal_jornada_parcial:personalParcial,
 trabajadores_limitacion:limitacion,
@@ -185,5 +198,5 @@ function mount(host,key,f,legacyKey){
  if(key==='centro'){const notice=document.createElement('p');notice.className='small';notice.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';title.after(notice);}
  return section;
 }
-window.MAPOTextTemplates={values,resolve,load,mount,richEditor,validate,justifiedValues,splitTemplate,recordFor,sectionNames};
+window.MAPOTextTemplates={workerStudyCounts,values,resolve,load,mount,richEditor,validate,justifiedValues,splitTemplate,recordFor,sectionNames};
 })();
