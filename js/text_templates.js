@@ -96,7 +96,7 @@ async function load(key,kind){
   // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
   const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
   const specific=[unit.before,unit.after].filter(Boolean).join('\n').replace(/de la unidad evaluada/g,'del centro').replace(/En la unidad evaluada/g,'En el centro');
-  return [general,center.mandatory||unit.mandatory?'[[REDACCION_OBLIGATORIA]]':'[[REDACCION_OPCIONAL]]',specific].filter(Boolean).join('\n');
+  return [general,specific,center.mandatory||unit.mandatory?'[[REDACCION_OBLIGATORIA]]':'[[REDACCION_OPCIONAL]]'].filter(Boolean).join('\n\n');
  }
  const path='plantillas_texto/'+key+'/'+kind+'.txt';if(!cache.has(path)){const response=await fetch(path,{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar '+path);cache.set(path,(await response.text()).trim());}return cache.get(path);}
 function richEditor(area,onSave,variables){
@@ -190,12 +190,12 @@ function mount(host,key,f,legacyKey){
  const modelHelp=document.createElement('button');modelHelp.type='button';modelHelp.className='help-trigger';modelHelp.textContent='?';modelHelp.setAttribute('aria-label','Ayuda sobre el texto modelo');modelHelp.setAttribute('aria-expanded','false');
  const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.style.display='none';modelHelpBox.textContent='Ejemplo. Adaptar el texto a la empresa evaluada';
  modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelpBox.style.display=modelHelpBox.hidden?'none':'block';modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
- const modelHeader=document.createElement('div');modelHeader.className='step-title-row';modelHeader.hidden=true;
- modelHeader.style.cssText='position:relative;flex-direction:column;align-items:stretch';modelHelp.style.cssText='position:absolute;right:0;top:0';modelPanel.style.paddingRight='36px';modelHeader.append(modelPanel,modelHelp,modelHelpBox);
+ const modelHeader=document.createElement('div');modelHeader.hidden=true;modelHeader.style.display='none';
+ modelHeader.style.cssText='display:none;margin:10px 0';const controls=document.createElement('div');controls.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';modelHelp.style.cssText='position:static';controls.append(summary,modelHelp);modelHeader.append(controls,modelHelpBox,modelPanel);
  const info=document.createElement('p');info.className='small';info.textContent='Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro; las variables se resuelven al generar el informe.';
  const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='secondary';copyButton.textContent='Copiar texto modelo';copyButton.style.marginRight='8px';
  copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(modelView.textContent);copyButton.textContent='Texto copiado';setTimeout(()=>{copyButton.textContent='Copiar texto modelo';},2000);}catch(e){const range=document.createRange();range.selectNodeContents(modelView);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyButton.textContent='Texto seleccionado: pulse Ctrl+C o Cmd+C';}};
- modelBody.append(info,modelView,copyButton,button);modelPanel.append(summary,modelBody);
+ modelBody.append(info,modelView,copyButton,button);modelPanel.append(modelBody);
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
  const label=document.createElement('label');label.append(check,document.createTextNode(' Marcar texto como revisado'));
@@ -206,7 +206,7 @@ function mount(host,key,f,legacyKey){
  area.addEventListener('input',save);check.addEventListener('change',()=>{refresh();record.revisado=check.checked;window.MAPOCloseGuard?.markDirty();});
  let model='';button.onclick=()=>{if(model.trim()){rich.appendText(model);status.textContent='Modelo añadido. Revise y adapte el contenido antes de marcarlo como revisado.';refresh();}};
  const reasons=document.createElement('div');
- section.append(title,before,editorLabel,modelHeader,area,rich.wrapper,after,reasons,label,status);host.append(section);
+ const generated=document.createElement('details');generated.open=false;const generatedTitle=document.createElement('summary');generatedTitle.textContent='Consultar texto automático del informe (datos del estudio)';generated.append(generatedTitle,before,after);section.append(title,generated,editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
  if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record);
  let mandatoryTemplate=null;
  function refresh(){
@@ -220,7 +220,7 @@ function mount(host,key,f,legacyKey){
   const sig=signature(result,record,effective);if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;
  }
  load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();}).catch(e=>{before.textContent=e.message;});
- load(key,'modelo').then(t=>{model=t;modelView.textContent=t;modelPanel.hidden=!t.trim();modelHeader.hidden=!t.trim();}).catch(e=>{status.textContent=e.message;});
+ load(key,'modelo').then(t=>{model=t;modelView.textContent=t;modelPanel.hidden=!t.trim();modelHeader.hidden=!t.trim();modelHeader.style.display=t.trim()?'block':'none';}).catch(e=>{status.textContent=e.message;});
  function refreshConnected(){if(section.isConnected)refresh();else{host.removeEventListener('input',refreshConnected);host.removeEventListener('change',refreshConnected);}}host.addEventListener('input',refreshConnected);host.addEventListener('change',refreshConnected);
  if(key==='centro'){const notice=document.createElement('p');notice.className='small';notice.textContent='Este texto se comparte entre todas las unidades evaluadas y se incluye una sola vez en el informe.';title.after(notice);}
  return section;
