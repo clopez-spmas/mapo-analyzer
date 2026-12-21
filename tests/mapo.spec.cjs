@@ -32,7 +32,7 @@ for(const units of [1,2]){
   await expect(message).toHaveClass('help-popover');
   await expect(help.locator('..')).toHaveClass('step-title-row');
   await expect(center.getByRole('button',{name:'Copiar texto modelo'})).toBeVisible();
-  await expect(host.locator('[data-text-template="instalaciones"]').getByText('Consultar texto automático del informe (datos del estudio)',{exact:true})).toHaveCount(0);
+  await expect(host.locator('[data-text-template="instalaciones"]').getByText('Consultar texto automático del informe (datos del estudio)',{exact:false})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('descripciones.png'),fullPage:true});
   expect(errors).toEqual([]);
  });
@@ -79,6 +79,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
    await cards.nth(i).click();
    await expect(page.locator('#formContainer')).toBeVisible();
    await expect(page.locator('#formContainer .dashboard-grid')).toHaveCount(0);
+   if(i===0)await expect(page.getByText('Consultar texto automático del informe (datos del estudio). Este texto se incorporará al informe de forma automática',{exact:true})).toBeVisible();
    const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});
    for(let j=0;j<await helps.count();j++){
     const h=helps.nth(j);if(!await h.isVisible())continue;
