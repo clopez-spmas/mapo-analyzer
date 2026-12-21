@@ -562,6 +562,16 @@ test('Pantallas de resultados, simulación, planificación e informe: encabezado
   const headings=(await panel.locator('h2:visible,h3:visible,h4:visible').allTextContents()).map(s=>s.trim().replace(/\s+/g,' ').toLowerCase());
   expect(headings.length,kind).toBeGreaterThan(0);
   expect(new Set(headings).size,kind).toBe(headings.length);
+  if(kind==='planning'){
+   await panel.getByRole('button',{name:'Ayuda sobre planificación preventiva'}).click();
+   const dialog=page.getByRole('dialog');
+   await expect(dialog).toBeVisible();
+   await expect(dialog).toContainText('Las medidas propuestas irán encaminadas a reducir los factores multiplicadores del índice MAPO que más han penalizado. La/s medida/s propuesta/s deben reducir el riesgo a aceptable (comprobarlo recalculando el índice con las mejoras propuestas).');
+   await expect(dialog).toContainText('También se pueden proponer como recomendaciones aquellos aspectos marcados en las fichas como descriptivos (no se consideran a la hora de obtener los multiplicadores).');
+   await expect(dialog.locator('strong')).toHaveText('más han penalizado');
+   await dialog.getByRole('button',{name:'Aceptar'}).click();
+   await expect(dialog).toHaveCount(0);
+  }
   await expect(panel.locator('details').filter({hasText:'Consultar texto automático del informe'})).toHaveCount(0);
   await page.evaluate(()=>window.MAPOResultScreens.backToAccess());
  }
