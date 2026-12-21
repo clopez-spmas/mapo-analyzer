@@ -66,7 +66,7 @@ jobs:
       - name: Verificar archivos publicados
         run: |
           for i in $(seq 1 18); do
-            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/app.js -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/patient_types.js -o /tmp/mapo-patients.js && cmp -s js/patient_types.js /tmp/mapo-patients.js; then exit 0; fi
+            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/app.js -o /tmp/mapo-app.js && cmp -s js/app.js /tmp/mapo-app.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/patient_types.js -o /tmp/mapo-patients.js && cmp -s js/patient_types.js /tmp/mapo-patients.js && curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/css/hospitalizacion_visual_fix.css -o /tmp/mapo-visual.css && cmp -s css/hospitalizacion_visual_fix.css /tmp/mapo-visual.css; then exit 0; fi
             sleep 5
           done
           exit 1

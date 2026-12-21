@@ -422,3 +422,13 @@
 #formContainer .wheelchair-table .wc-count,#formContainer .wheelchair-table .wc-custom-name,#formContainer .wheelchair-table .wc-extra{width:100%!important;max-width:100%!important;min-width:0!important;padding:5px 2px!important;font-size:inherit!important;}
 #formContainer .wheelchair-table .wc-extra{white-space:normal!important;text-overflow:clip!important;}
 #formContainer .wheelchair-table .mob-source{font-size:.7rem;}
+
+/* Perfil de pacientes: sexta tarjeta, independiente del cálculo MAPO. */
+#formContainer .patient-list.patient-five-grid{grid-auto-rows:auto;}
+#formContainer .patient-profile-card{padding:18px;gap:8px;min-width:0;}
+#formContainer .patient-profile-options{display:grid;gap:8px;}
+#formContainer .patient-profile-option{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-weight:400;line-height:1.35;cursor:pointer;}
+#formContainer .patient-profile-option input{appearance:auto;flex:0 0 17px;width:17px;height:17px;margin:2px 0 0;accent-color:#0078d4;cursor:pointer;}
+#formContainer .patient-profile-option span{min-width:0;overflow-wrap:break-word;}
+#formContainer #patientProfileOtherWrap label{margin-bottom:5px;font-size:.9rem;}
+#formContainer #patientProfileOther{width:100%;min-width:0;}
