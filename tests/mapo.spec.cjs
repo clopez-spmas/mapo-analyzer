@@ -628,3 +628,29 @@ test('FA: ayuda de la segunda pregunta',async({page})=>{
  await trigger.click();
  await expect(box).toBeHidden();
 });
+
+
+test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},info)=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('1');
+ await page.locator('[data-room-name="0"]').fill('Centro de prueba');
+ await page.locator('#roomSetupNext').click();
+ await page.locator('.dashboard-card[data-dashboard-bath="bath"]').click();
+ for(const kind of ['bath','wc']){
+  if(kind==='wc')await page.locator('[data-bath-sub="1"]').click();
+  await page.locator('[data-radd-local="'+kind+'"]').click();
+  const help=page.locator('[data-bath-space-help]').first();
+  await expect(help).toBeVisible();
+  const field=help.locator('../..');
+  const before=await field.boundingBox();
+  await help.click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Se considera insuficiente el espacio para el uso y giro de ayudas cuando no se dispone de un espacio libre de 1,5 m de diámetro.');
+  await page.screenshot({path:info.outputPath('ayuda-'+kind+'.png')});
+  await dialog.getByRole('button',{name:'Aceptar'}).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await field.boundingBox()).toEqual(before);
+ }
+});
