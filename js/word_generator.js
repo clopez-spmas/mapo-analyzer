@@ -1627,7 +1627,7 @@ async function descriptiveBlocks(f,forms=[f]){
  const rawValues=engine.values(f,forms);
  const run=(text,b=false,i=false)=>'<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/>'+(b?'<w:b/>':'')+(i?'<w:i/>':'')+'</w:rPr>'+String(text).split(/\r?\n/).map(t=>'<w:t xml:space="preserve">'+xesc(t)+'</w:t>').join('<w:br/>')+'</w:r>';
  const para=content=>'<w:p><w:pPr><w:jc w:val="left"/></w:pPr>'+content+'</w:p>';
- for(const key of Object.keys(engine.sectionNames)){
+ for(const key of engine.sectionKeys(forms)){
   const record=engine.recordFor(f,key);
   const vals=engine.justifiedValues(rawValues,record);
   const parts=engine.splitTemplate(await engine.load(key,'obligatorio'));
@@ -1671,7 +1671,7 @@ async function insertDescriptivePhotos(zip,xml,f){
 async function insertDescriptiveBlocks(xml,f,forms=[f]){
  if(!window.MAPOTextTemplates)return xml;
  const blocks=await descriptiveBlocks(f,forms);
- const markers={unidad:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
+ const markers={[forms.length<=1?'centro_unico':'unidad']:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
  const photo=(key)=>(f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'';
  const heading=(title)=>'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>'+xesc(title)+'</w:t></w:r></w:p>';
  for(const [key,markerName] of Object.entries(markers)){
@@ -1685,7 +1685,8 @@ async function insertDescriptiveBlocks(xml,f,forms=[f]){
   if(!marker){if(block)throw Error('No se encuentra el apartado descriptivo '+key+' en la plantilla Word.');continue;}
   xml=xml.slice(0,marker.index)+block+xml.slice(marker.index+marker[0].length);
  }
- return xml;
+ const title=forms.length>1?'Descripción específica de la unidad':'Descripción del centro';
+ return xml.replace(/<w:t([^>]*)>Factores organizativos<\/w:t>/,'<w:t$1>'+title+'</w:t>');
 }
 async function generate(template,providedData,keepPlanning=false,studyForms=null){
  if(typeof JSZip==='undefined')throw Error('No se ha cargado el componente ZIP necesario para generar DOCX.');
@@ -1709,9 +1710,7 @@ async function generate(template,providedData,keepPlanning=false,studyForms=null
 
  xml=await insertDescriptiveBlocks(xml,f,studyForms||[f]);
  xml=await insertDescriptivePhotos(zip,xml,f);
- if(!keepPlanning){const center=(await descriptiveBlocks(f)).centro;if(center){const marker=[...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].find(m=>/^Factores organizativos\s*:/i.test(m[0].replace(/<[^>]*>/g,'').trim()));if(!marker)throw Error('No se encuentra la ubicación de la descripción general del centro.');xml=xml.slice(0,marker.index)+'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Descripción general del centro</w:t></w:r></w:p>'+center+xml.slice(marker.index);}}
 
- if(window.MAPOTextTemplates)xml=xml.replace(/<w:t([^>]*)>Factores organizativos<\/w:t>/,'<w:t$1>Descripción específica de la unidad</w:t>');
  xml=replaceScalarMarkers(xml,f,r);
  xml=replaceConclusionsSummary(xml,r);
  xml=selectRiskConclusion(xml,r);
@@ -1892,7 +1891,7 @@ function refreshFilename(){
 }
 function showDescriptiveReview(host,review){
  host.replaceChildren();
- const steps={unidad:0,centro:0,instalaciones:1,organizacion:2,frecuencia:5,equipos:7,menores:9,sillas:11,formacion:14};
+ const steps={unidad:2,centro:2,centro_unico:2,instalaciones:1,organizacion:2,frecuencia:5,equipos:7,menores:9,sillas:11,formacion:14};
  for(const [title,items] of [['Datos pendientes que impiden generar el informe',review.errors],['Contenidos pendientes de revisión',review.warnings]]){
   if(!items.length)continue;
   const heading=document.createElement('h4');heading.textContent=title;host.append(heading);
