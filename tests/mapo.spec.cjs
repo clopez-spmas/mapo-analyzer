@@ -643,7 +643,9 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
   const help=page.locator('[data-bath-space-help]').first();
   await expect(help).toBeVisible();
   const field=help.locator('../..');
-  const before=await field.boundingBox();
+  const geometry=el=>{const r=el.getBoundingClientRect();return {x:r.x+window.scrollX,y:r.y+window.scrollY,width:r.width,height:r.height};};
+  await help.scrollIntoViewIfNeeded();
+  const before=await field.evaluate(geometry);
   await help.click();
   const dialog=page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -651,11 +653,12 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
   await page.screenshot({path:info.outputPath('ayuda-'+kind+'.png')});
   await dialog.getByRole('button',{name:'Aceptar'}).click();
   await expect(dialog).toHaveCount(0);
-  expect(await field.boundingBox()).toEqual(before);
+  expect(await field.evaluate(geometry)).toEqual(before);
   if(kind==='wc'){
    const height=page.locator('[data-bath-height-help]').first();
    await expect(height).toBeVisible();
-   const heightField=height.locator('../..'),heightBefore=await heightField.boundingBox();
+   await height.scrollIntoViewIfNeeded();
+   const heightField=height.locator('../..'),heightBefore=await heightField.evaluate(geometry);
    await height.click();
    await expect(dialog).toBeVisible();
    await expect(dialog).toContainText('Las alzas en WC para conseguir una altura de 45–50 cm se consideran adecuadas.');
@@ -663,7 +666,7 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
    await page.screenshot({path:info.outputPath('ayuda-altura-wc.png')});
    await dialog.getByRole('button',{name:'Aceptar'}).click();
    await expect(dialog).toHaveCount(0);
-   expect(await heightField.boundingBox()).toEqual(heightBefore);
+   expect(await heightField.evaluate(geometry)).toEqual(heightBefore);
   }else await expect(page.locator('[data-bath-height-help]')).toHaveCount(0);
  }
 });
