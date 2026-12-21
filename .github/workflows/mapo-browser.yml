@@ -1,6 +1,8 @@
 name: Pruebas navegador MAPO
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ["pages build and deployment"]
     types: [completed]
@@ -8,7 +10,7 @@ permissions:
   contents: read
 jobs:
   navegador:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -18,6 +20,14 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false @playwright/test
       - run: npx playwright install --with-deps chromium
+      - name: Esperar publicacion del JavaScript del commit
+        run: |
+          for i in $(seq 1 36); do
+            if curl -fsSL -H 'Cache-Control: no-cache' https://clopez-spmas.github.io/mapo-analyzer/js/text_templates.js -o /tmp/mapo-live.js && cmp -s js/text_templates.js /tmp/mapo-live.js; then exit 0; fi
+            sleep 10
+          done
+          echo 'El JavaScript publicado no coincide con el repositorio'
+          exit 1
       - run: npx playwright test tests/mapo.spec.cjs --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
