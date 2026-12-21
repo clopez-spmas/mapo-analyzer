@@ -61,3 +61,47 @@ for(const units of [1,2]){
   await page.screenshot({path:info.outputPath('modelo-real.png'),fullPage:true});
  });
 }
+
+for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]){
+ test('Navegacion y aspecto '+viewport.width,async({page},info)=>{
+  test.setTimeout(120000);
+  await page.setViewportSize(viewport);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('https://clopez-spmas.github.io/mapo-analyzer/');
+  await page.locator('[data-study="hospitalizacion"]').click();
+  await page.locator('#roomCount').fill('1');
+  await page.locator('[data-room-name="0"]').fill('Centro de prueba');
+  await page.locator('#roomSetupNext').click();
+  const cards=page.locator('.dashboard-card[data-dashboard-step]');
+  await expect(cards.first()).toBeVisible();
+  const count=await cards.count();
+  for(let i=0;i<count;i++){
+   await cards.nth(i).click();
+   await expect(page.locator('#formContainer')).toBeVisible();
+   await expect(page.locator('#formContainer .dashboard-grid')).toHaveCount(0);
+   await page.screenshot({path:info.outputPath('modulo-'+i+'.png'),fullPage:true});
+   await page.locator('#directAccess').click();
+   await expect(cards.first()).toBeVisible();
+  }
+  await cards.filter({hasText:'Descripción del centro'}).click();
+  const center=page.locator('[data-text-template="centro_unico"]');
+  const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
+  await help.click();
+  const model=center.locator('.help-popover').filter({hasText:'Seleccione y copie'});
+  const standard=page.locator('#reportHelpBox');
+  await expect(model).toBeVisible();
+  const properties=['backgroundColor','color','fontFamily','fontSize','borderRadius','padding','boxShadow','position'];
+  const styles=async loc=>loc.evaluate((el,props)=>Object.fromEntries(props.map(p=>[p,getComputedStyle(el)[p]])),properties);
+  expect(await styles(model)).toEqual(await styles(standard));
+  const box=await model.boundingBox();
+  expect(box.width).toBeGreaterThan(0);
+  expect(box.x).toBeGreaterThanOrEqual(-1);
+  expect(box.x+box.width).toBeLessThanOrEqual(viewport.width+1);
+  await page.screenshot({path:info.outputPath('ayuda-visual.png'),fullPage:true});
+  await help.click();
+  await center.getByRole('button',{name:'Mostrar texto modelo',exact:true}).click();
+  await expect(center.getByText('Planta tercera',{exact:false})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  expect(errors).toEqual([]);
+ });
+}
