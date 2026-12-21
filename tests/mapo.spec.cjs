@@ -677,6 +677,16 @@ test('Baños: ayuda emergente de espacio de giro en PMB y PMWC',async({page},inf
    await dialog.getByRole('button',{name:'Aceptar'}).click();
    await expect(dialog).toHaveCount(0);
    expect(await barField.evaluate(geometry)).toEqual(barBefore);
+   const lateral=page.locator('[data-bath-lateral-help]').first();
+   await expect(lateral).toBeVisible();
+   await lateral.scrollIntoViewIfNeeded();
+   const lateralField=lateral.locator('../..'),lateralBefore=await lateralField.evaluate(geometry);
+   await lateral.click();
+   await expect(dialog).toBeVisible();
+   await expect(dialog).toContainText('Es suficiente disponer de un espacio lateral libre de al menos 80 cm (≥ 80 cm) en uno de los lados del inodoro para permitir el acercamiento de una silla de ruedas o realizar una transferencia lateral.');
+   await dialog.getByRole('button',{name:'Aceptar'}).click();
+   await expect(dialog).toHaveCount(0);
+   expect(await lateralField.evaluate(geometry)).toEqual(lateralBefore);
   }else await expect(page.locator('[data-bath-height-help]')).toHaveCount(0);
  }
 });
