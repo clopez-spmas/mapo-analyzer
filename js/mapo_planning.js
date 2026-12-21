@@ -12,7 +12,7 @@ function capture(){
 function draw(selectSimulation=false){
  const p=state(),host=screen();if(!host)return;
  const changes=selectSimulation&&window.MAPOSimulation?.getProposedChanges?.()||[];
- let html='<div class="section-heading"><div><h2>Planificación de la prevención</h2></div></div>';
+ let html='<div class="section-heading"><div class="step-title-row"><h2>Planificación de la prevención</h2><button type="button" class="help-trigger" id="planHelp" aria-label="Ayuda sobre planificación preventiva" aria-haspopup="dialog">?</button></div></div>';
  html+='<div class="actions"><button type="button" class="secondary" id="returnPlanResults">← Volver a resultados</button><button type="button" id="planAdd">+ Añadir medida</button></div>';
  if(changes.length)html+='<div class="registry-card"><h3>Seleccionar mejoras de la simulación</h3><p>Las modificaciones simuladas son propuestas, no medidas implantadas. Seleccione cuáles desea añadir; después podrá concretar el texto de la medida.</p>'+changes.map((c,i)=>'<label style="display:block"><input type="checkbox" data-plan-sim="'+i+'"> '+esc(c.description)+'</label>').join('')+'<button type="button" id="planImport">Incorporar seleccionadas</button></div>';
 
@@ -26,6 +26,7 @@ function draw(selectSimulation=false){
  html+='<div class="actions"><button type="button" class="secondary" id="planSaveJson">Guardar estudio JSON</button><button type="button" class="secondary" id="planReturnBottom">Volver a resultados</button></div>';
  html+='<div class="actions mapo-sequence-navigation"><button type="button" class="secondary" id="planPrevious">Anterior</button><button type="button" class="secondary" id="planNext">Siguiente</button></div>';
  host.innerHTML=html;
+ host.querySelector('#planHelp').onclick=()=>window.MAPODialog.alert("Las medidas propuestas irán encaminadas a reducir los factores multiplicadores del índice MAPO que más han penalizado. La/s medida/s propuesta/s deben reducir el riesgo a aceptable (comprobarlo recalculando el índice con las mejoras propuestas).\n\nTambién se pueden proponer como recomendaciones aquellos aspectos marcados en las fichas como descriptivos (no se consideran a la hora de obtener los multiplicadores).",'más han penalizado');
  host.querySelectorAll('[data-plan-field],[data-plan-meta]').forEach(e=>e.addEventListener('input',capture));
  if(window.MAPOTextTemplates?.richEditor)host.querySelectorAll('textarea[data-plan-field="medida"]').forEach(area=>{
   const measure=p.medidas[Number(area.dataset.planIndex)];
