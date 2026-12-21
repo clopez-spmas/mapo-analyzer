@@ -91,7 +91,7 @@ function resolve(t,v){const pending=[];const text=String(t||'').replace(/\{\{([a
 const cache=new Map();
 async function load(key,kind){
  if(key==='centro_unico'){
-  if(kind==='modelo')return load('centro','modelo');
+  if(kind==='modelo')return [await load('centro','modelo'),await load('unidad','modelo')].filter(Boolean).join('\n\n');
   const center=splitTemplate(await load('centro','obligatorio')),unit=splitTemplate(await load('unidad','obligatorio'));
   // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
   const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
@@ -183,20 +183,19 @@ function mount(host,key,f,legacyKey){
  const before=makeFixed(),after=makeFixed();before.textContent='Cargando texto protegido…';after.hidden=true;
  const area=document.createElement('textarea');area.rows=10;area.style.width='100%';area.value=record.texto;
  const editorLabel=document.createElement('h4');editorLabel.textContent='Redacción complementaria del técnico';
- const modelPanel=document.createElement('details');modelPanel.hidden=true;modelPanel.open=false;modelPanel.style.margin='10px 0';
- const summary=document.createElement('summary');summary.textContent='Mostrar texto modelo';
+ const modelPanel=document.createElement('div');modelPanel.hidden=true;modelPanel.style.margin='10px 0';const modelBody=document.createElement('div');modelBody.hidden=true;modelBody.style.display='none';
+ const summary=document.createElement('button');summary.type='button';summary.className='secondary';summary.textContent='Mostrar texto modelo';summary.setAttribute('aria-expanded','false');summary.onclick=()=>{const show=modelBody.hidden;modelBody.hidden=!show;modelBody.style.display=show?'block':'none';summary.textContent=show?'Ocultar texto modelo':'Mostrar texto modelo';summary.setAttribute('aria-expanded',String(show));};
  const modelView=document.createElement('div');modelView.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border:1px solid #ccd5df;border-radius:6px;margin:8px 0;user-select:text';
  const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Añadir texto modelo completo';
  const modelHelp=document.createElement('button');modelHelp.type='button';modelHelp.className='help-trigger';modelHelp.textContent='?';modelHelp.setAttribute('aria-label','Ayuda sobre el texto modelo');modelHelp.setAttribute('aria-expanded','false');
- const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.textContent='Ejemplo. Adaptar el texto a la empresa evaluada';
- modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
+ const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.style.display='none';modelHelpBox.textContent='Ejemplo. Adaptar el texto a la empresa evaluada';
+ modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelpBox.style.display=modelHelpBox.hidden?'none':'block';modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
  const modelHeader=document.createElement('div');modelHeader.className='step-title-row';modelHeader.hidden=true;
  modelHeader.style.cssText='position:relative;flex-direction:column;align-items:stretch';modelHelp.style.cssText='position:absolute;right:0;top:0';modelPanel.style.paddingRight='36px';modelHeader.append(modelPanel,modelHelp,modelHelpBox);
  const info=document.createElement('p');info.className='small';info.textContent='Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte los datos de ejemplo a la realidad del centro; las variables se resuelven al generar el informe.';
  const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='secondary';copyButton.textContent='Copiar texto modelo';copyButton.style.marginRight='8px';
  copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(modelView.textContent);copyButton.textContent='Texto copiado';setTimeout(()=>{copyButton.textContent='Copiar texto modelo';},2000);}catch(e){const range=document.createRange();range.selectNodeContents(modelView);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyButton.textContent='Texto seleccionado: pulse Ctrl+C o Cmd+C';}};
- modelPanel.addEventListener('toggle',()=>{summary.textContent=modelPanel.open?'Ocultar texto modelo':'Mostrar texto modelo';});
- modelPanel.append(summary,info,modelView,copyButton,button);
+ modelBody.append(info,modelView,copyButton,button);modelPanel.append(summary,modelBody);
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
  const label=document.createElement('label');label.append(check,document.createTextNode(' Marcar texto como revisado'));
