@@ -91,7 +91,7 @@ function resolve(t,v){const pending=[];const text=String(t||'').replace(/\{\{([a
 const cache=new Map();
 async function load(key,kind){
  if(key==='centro_unico'){
-  if(kind==='modelo')return 'Modelo:\n\n'+await load('centro','modelo');
+  if(kind==='modelo')return await load('centro','modelo');
   const center=splitTemplate(await load('centro','obligatorio')),unit=splitTemplate(await load('unidad','obligatorio'));
   // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
   const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
