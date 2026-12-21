@@ -214,7 +214,8 @@ function mount(host,key,f,legacyKey){
  help.onclick=()=>{helpBox.hidden=!helpBox.hidden;helpBox.style.display=helpBox.hidden?'none':'block';help.setAttribute('aria-expanded',String(!helpBox.hidden));};
  titleRow.append(title,help,helpBox);section.append(titleRow);
  }else section.append(title);
- section.append(generated,editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
+ if(key!=='instalaciones')section.append(generated);
+  section.append(editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
  if(['instalaciones','equipos','menores','sillas'].includes(key))mountPhotos(section,record);
  let mandatoryTemplate=null;
  function refresh(){
