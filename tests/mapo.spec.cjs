@@ -83,6 +83,22 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
    await expect(page.locator('#formContainer')).toBeVisible();
    await expect(page.locator('#formContainer .dashboard-grid')).toHaveCount(0);
    if(i===0){await expect(page.locator('#formContainer [data-text-template]')).toHaveCount(0);await expect(page.getByRole('button',{name:'Mostrar texto modelo',exact:true})).toHaveCount(0);}
+
+   if(await page.locator('[data-patient-help="colaborador"]').count()){
+    const expected={"colaborador":["Paciente que en las operaciones de movilización se levanta o se mueve sólo parcialmente.","Es aquel que conserva cierta capacidad motora que le permite participar activamente en su movilización, aunque requiere ayuda física del personal asistencial.","Paciente capaz de apoyar los pies y soportar parte de su peso durante una transferencia.","Paciente capaz de incorporarse parcialmente, pero que necesita ayuda para levantarse de la cama.","Paciente que puede utilizar sus extremidades superiores para ayudarse durante una transferencia."],"noColaborador":["Paciente que en las operaciones de movilización debe ser levantado completamente.","Es aquel que no puede proporcionar una ayuda física efectiva durante su movilización, por lo que requiere un levantamiento total por parte del personal asistencial o mediante equipos de ayuda.","Paciente encamado sin capacidad para sostener su propio peso.","Paciente con parálisis que impide colaborar físicamente en las transferencias.","Paciente que, debido a su deterioro cognitivo, no es capaz de colaborar de forma efectiva en la movilización."]};
+    for(const [id,copy] of Object.entries(expected)){
+     const trigger=page.locator('[data-patient-help="'+id+'"]');
+     const box=page.locator('#patientHelp_'+id);
+     await expect(box).toBeHidden();
+     await trigger.click();
+     await expect(box).toBeVisible();
+     await expect(box.locator('p')).toHaveText(copy.slice(0,2));
+     await expect(box.locator('strong')).toHaveText('Ejemplos:');
+     await expect(box.locator('li')).toHaveText(copy.slice(2));
+     await page.screenshot({path:info.outputPath('pacientes-ayuda-'+id+'.png'),fullPage:true});
+     await trigger.click();await expect(box).toBeHidden();
+    }
+   }
    const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});
    for(let j=0;j<await helps.count();j++){
     const h=helps.nth(j);if(!await h.isVisible())continue;
