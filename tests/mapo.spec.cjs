@@ -618,6 +618,20 @@ for(const units of [1,2]){
      const key=await section.getAttribute('data-text-template');
      sectionsSeen.add(key);
      await expect(section).toHaveAttribute('data-automatic-text-ready','true');
+     const reviewed=section.getByRole('checkbox',{name:'Marcar texto como revisado',exact:true});
+     const reviewText=section.locator('.mapo-text-reviewed > span');
+     await expect(reviewed).toBeVisible();
+     await expect(reviewText).toBeVisible();
+     const [box,textBox]=await Promise.all([reviewed.boundingBox(),reviewText.boundingBox()]);
+     expect(box.width,key).toBeGreaterThanOrEqual(20);
+     expect(box.height,key).toBeGreaterThanOrEqual(20);
+     expect(Math.abs((box.y+box.height/2)-(textBox.y+textBox.height/2)),key).toBeLessThan(2);
+     expect(textBox.x-(box.x+box.width),key).toBeGreaterThanOrEqual(4);
+     expect(textBox.x-(box.x+box.width),key).toBeLessThanOrEqual(10);
+     await reviewText.click();
+     await expect(reviewed).toBeChecked();
+     await reviewText.click();
+     await expect(reviewed).not.toBeChecked();
      const details=section.locator('details').filter({hasText:summary});
      if(expectedKeys.has(key)){
       await expect(details).toHaveCount(1);

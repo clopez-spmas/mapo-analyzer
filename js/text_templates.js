@@ -273,7 +273,7 @@ function mount(host,key,f,legacyKey){
  modelBody.append(modelView,copyButton,button);modelPanel.append(modelBody);
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
- const label=document.createElement('label');label.append(check,document.createTextNode(' Marcar texto como revisado'));
+ const label=document.createElement('label');label.className='mapo-text-reviewed';const reviewText=document.createElement('span');reviewText.textContent='Marcar texto como revisado';label.append(check,reviewText);
  function save(){record.texto=area.value;record.html=area.dataset.richHtml||'';record.revisado=false;check.checked=false;if(legacyKey)d[legacyKey]=area.value;window.MAPOCloseGuard?.markDirty();}
  function currentForms(){return (window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});}
  function currentValues(){const forms=currentForms();return values(key==='centro'?(forms[0]||owner):f,forms.length?forms:[f]);}
