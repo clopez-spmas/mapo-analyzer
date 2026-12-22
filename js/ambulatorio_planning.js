@@ -1,34 +1,26 @@
 (function(){
 'use strict';
-const form=document.getElementById('ambulatoryForm');
-const panel=document.getElementById('preventivePlan');
+const host=document.getElementById('preventivePlan');
 const output=document.getElementById('planRows');
-const error=document.getElementById('planError');
-const measures={fst:'Revisar disponibilidad y utilización de ayudas para levantamientos totales.',fsp:'Revisar ayudas y procedimientos para levantamientos parciales.',fb:'Revisar características y adecuación de camillas y sillas de ruedas.',fa:'Revisar espacios y condiciones ambientales de movilización.'};
-const labels={fst:'FST',fsp:'FSP',fb:'FB',fa:'FA'};
-function invalidate(){panel.dataset.stale='true';document.getElementById('planStatus').textContent='Datos modificados: revisar el plan antes de utilizarlo.';}
-function add(key,level,measure){
- const row=document.createElement('tr');
- for(const value of [labels[key]||key,level])row.insertCell().textContent=value;
- for(const [name,value,type] of [['measure',measure,'textarea'],['owner','','text'],['deadline','','date'],['status','Pendiente','text']]){
-  const el=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')el.type=type;
-  el.value=value;el.dataset.field=name;el.setAttribute('aria-label',name+' '+key);row.insertCell().append(el);
- }
- const btn=document.createElement('button');btn.type='button';btn.textContent='Eliminar';btn.addEventListener('click',()=>row.remove());row.insertCell().append(btn);output.append(row);
-}
-document.getElementById('generatePlan').addEventListener('click',()=>{
- error.textContent='';
- try{
- if(!form.reportValidity())return;
- const result=window.MAPOAmbulatorioFactors.evaluate(Object.fromEntries(new FormData(form)));
- if(output.children.length&&!window.confirm('¿Sustituir el plan actual?'))return;
+let measures=[];
+let proposals=[];
+function capture(){output.querySelectorAll('textarea').forEach((el,i)=>{measures[i].medida=el.value;});return {medidas:measures.map(m=>({...m}))};}
+function draw(){
  output.replaceChildren();
- for(const key of Object.keys(measures))if(['Alta','Media'].includes(result[key]))add(key,result[key],measures[key]);
- document.getElementById('planStatus').textContent='Exposición provisional: '+(result.exposure??'No determinada')+'; STP: '+result.stp+'; F: '+(result.frequency??'No determinada')+'. Prioridad y plazos a validar por el técnico. Factores sin datos no evaluados.';
- panel.dataset.stale='false';
- }catch(e){error.textContent=e.message;}
-});
-document.getElementById('addPlanMeasure').addEventListener('click',()=>add('Adicional','Por valorar',''));
-form.addEventListener('input',invalidate);form.addEventListener('reset',invalidate);
-document.getElementById('loadAmbulatory').addEventListener('change',invalidate);
+ measures.forEach((m,i)=>{
+ const item=document.createElement('div');item.className='plan-measure-item';
+ const label=document.createElement('label');label.textContent='Medida propuesta '+(i+1);
+ const area=document.createElement('textarea');area.rows=5;area.style.width='100%';area.value=m.medida||'';label.append(area);item.append(label);
+ const button=document.createElement('button');button.type='button';button.textContent='Eliminar medida';button.onclick=()=>{capture();measures.splice(i,1);draw();};item.append(button);output.append(item);
+ });
+}
+function restore(data){measures=Array.isArray(data?.medidas)?data.medidas.filter(m=>m&&typeof m.medida==='string').map(m=>({medida:m.medida,origen:m.origen})):[];draw();}
+function setProposals(changes){
+ proposals=changes.filter(c=>typeof c==='string');
+ const list=document.getElementById('planProposals');list.replaceChildren();
+ proposals.forEach((c,i)=>{const label=document.createElement('label');label.style.display='block';const input=document.createElement('input');input.type='checkbox';input.value=i;label.append(input,document.createTextNode(' '+c));list.append(label);});
+}
+document.getElementById('generatePlan').onclick=()=>{capture();host.querySelectorAll('#planProposals input:checked').forEach(el=>{const medida=proposals[Number(el.value)];if(medida&&!measures.some(m=>m.medida===medida))measures.push({medida,origen:'Simulación MAPO'});});draw();};
+document.getElementById('addPlanMeasure').onclick=()=>{capture();measures.push({medida:''});draw();};
+window.MAPOAmbulatorioPlanning={capture,restore,setProposals};
 })();
