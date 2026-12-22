@@ -349,6 +349,7 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
   await page.locator('[data-mob-turn="'+turn+'"]').click();
   await expect(row.locator('.mob-count')).toHaveCount(4);
   await expect(page.locator('[data-mob-id]:not([data-custom="true"])')).toHaveCount(16);
+  await expect(page.locator('[data-mob-id="sit_edge"] .mob-task-name')).toHaveText('De acostado a sentado en el borde de la cama');
   await expect(page.locator('[data-mob-id="roll_bed"],[data-mob-id="floor_recovery"],[data-mob-id="bed_exam"],[data-mob-id="exam_bed"]')).toHaveCount(0);
 
   for(let i=0;i<keys.length;i++)await row.locator('[data-mob-key="'+keys[i]+'"]').fill(String(1+turn*4+i));
