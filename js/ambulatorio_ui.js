@@ -28,4 +28,17 @@ form.addEventListener('submit',event=>{
     }
   }catch(e){error.textContent=e.message;}
 });
+document.getElementById('saveAmbulatory').addEventListener('click',()=>window.MAPOAmbulatorioStudyIO.download(Object.fromEntries(new FormData(form))));
+document.getElementById('loadAmbulatory').addEventListener('change',async event=>{
+ try{
+  const file=event.target.files[0];if(!file)return;
+  const data=window.MAPOAmbulatorioStudyIO.decode(await file.text());
+  for(const field of form.elements){
+   if(field.name&&Object.hasOwn(data,field.name)&&!['string','number'].includes(typeof data[field.name]))throw new Error('Campo incompatible: '+field.name);
+  }
+  form.reset();
+  for(const field of form.elements){if(field.name&&Object.hasOwn(data,field.name))field.value=data[field.name];}
+  clear();
+ }catch(e){error.textContent=e.message;}finally{event.target.value='';}
+});
 })();
