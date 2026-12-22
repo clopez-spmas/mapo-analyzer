@@ -87,14 +87,26 @@ deficiencias_sillas_ruedas:deficiencies(chairs,'tipo','numero',[['brakes','Freno
 deficiencias_sillas_complementarias:deficiencies(chairs,'tipo','numero',[['footrests','Reposapiés inadecuados'],['maintenance','Mantenimiento inadecuado']],false),
 pacientes_autonomos:numeric(p.autonomo),pacientes_encamados:numeric(p.encamado),pacientes_no_colaboradores_no_encamados:numeric(p.noColaborador),numero_banos_higiene:sum((f.bathTypes||[]).map(x=>x.units)),numero_banos_wc:sum((f.wcTypes||[]).map(x=>x.units)),numero_camas_regulables:sum((f.camasRegulablesInforme||[]).map(x=>x.numero)),listado_ayudas_higiene:list(hygieneItems,'tipo','numero'),numero_sillas_ruedas:chairs?sum(chairs.map(x=>x.numero)):null,meses_desde_formacion:numeric(f.ff_meses_formacion),personas_formadas:numeric(f.ff_personas_formadas),personas_informadas:numeric(f.ff_personas_informadas),unidad:f.unidad||null,horarios_turnos:horarios,dotacion_turnos:dotacion,op:known(f.op)?f.op:null,listado_sillas_ruedas:list(chairs,'tipo','numero'),movilizaciones_turnos:routines,empresa:f.empresa||null,centro:f.centroTrabajo||null,direccion:f.direccion||null,unidades:forms.map(x=>x.unidad).filter(Boolean).join('; ')||null,camas_estudio:sum(forms.map(x=>x.camas)),habitaciones_estudio:sum(forms.map(x=>sum((x.roomTypes||[]).map(y=>y.units)))),camas:known(f.camas)?f.camas:null,habitaciones:sum((f.roomTypes||[]).map(x=>x.units)),tipos_habitaciones:list(f.roomTypes,'description','units'),banos_higiene:list(f.bathTypes,'description','units'),banos_wc:list(f.wcTypes,'description','units'),camas_regulables:list(f.camasRegulablesInforme,'descripcion','numero'),pacientes:sum([p.autonomo,p.colaborador,p.noColaborador,p.encamado]),nc:sum([p.noColaborador,p.encamado]),pc:known(p.colaborador)?p.colaborador:null,na:sum([p.colaborador,p.noColaborador,p.encamado]),listado_ayudas_mayores:list(d.equiposAyudaDetalle,'tipo','numero'),listado_ayudas_menores:list(minors,'tipo','numero'),horas_formacion:known(f.ff_horas_formacion)?f.ff_horas_formacion:null};
 }
-function resolve(t,v){const pending=[];const text=String(t||'').replace(/\{\{([a-z_]+)\}\}/g,(_,k)=>{if(!Object.hasOwn(v,k)||v[k]==null){pending.push(k);return '[Pendiente: '+k+']';}return String(v[k]);});return {text,pending};}
+// Las líneas marcadas se omiten únicamente si el valor es un cero numérico confirmado.
+// Un valor desconocido conserva el texto y su aviso de dato pendiente.
+function resolve(t,v){
+ const source=String(t||'');
+ const conditional=source.includes('[[OMITIR_SI_CERO:')?source.split(/\r?\n/).flatMap(line=>{
+  const m=/^\[\[OMITIR_SI_CERO:([a-z_]+)\]\]/.exec(line);
+  if(!m)return [line];
+  return known(v[m[1]])&&Number(v[m[1]])===0?[]:[line.slice(m[0].length)];
+ }).join('\n'):source;
+ const pending=[];
+ const text=conditional.replace(/\{\{([a-z_]+)\}\}/g,(_,k)=>{if(!Object.hasOwn(v,k)||v[k]==null){pending.push(k);return '[Pendiente: '+k+']';}return String(v[k]);});
+ return {text,pending};
+}
 const cache=new Map();
 async function load(key,kind){
  if(key==='centro_unico'){
   if(kind==='modelo')return await load('centro','modelo');
   const center=splitTemplate(await load('centro','obligatorio')),unit=splitTemplate(await load('unidad','obligatorio'));
   // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
-  const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
+  const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^(?:\[\[OMITIR_SI_CERO:trabajadores_movilizacion_estudio\]\])?El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
   const specific=[unit.before,unit.after].filter(Boolean).join('\n').replace(/de la unidad evaluada/g,'del centro').replace(/En la unidad evaluada/g,'En el centro');
   return [general,specific,center.mandatory||unit.mandatory?'[[REDACCION_OBLIGATORIA]]':'[[REDACCION_OPCIONAL]]'].filter(Boolean).join('\n\n');
  }

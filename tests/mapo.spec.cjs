@@ -291,6 +291,41 @@ test('Versión publicada: recupera HTML antiguo automáticamente',async({page})=
  await expect(page.locator('#roomCount')).toBeVisible();
 });
 
+test('Descripción automática: omitir exclusivamente ceros y conservar datos pendientes y positivos',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.waitForFunction(()=>window.MAPOTextTemplates);
+ const result=await page.evaluate(async()=>{
+  const engine=window.MAPOTextTemplates;
+  const f={empresa:'Prueba',centroTrabajo:'Residencia',direccion:'Dirección',unidad:'Unidad A',camas:10,roomTypes:[{units:0}],auxEnfermeria:14,auxGeriatria:0,otrosTrabajadoresMMP:0,patientTypes:{autonomo:7,colaborador:3,noColaborador:0,encamado:0},workerSchedule:{shifts:{morning:{start:'07:00',end:'15:00'},afternoon:{start:'15:00',end:'23:00'},night:{start:'23:00',end:'07:00'}},full:[{start:'07:00',end:'15:00',people:14}],partial:[]}};
+  const resolve=async(key,form,forms=[form])=>engine.resolve(engine.splitTemplate(await engine.load(key,'obligatorio')).before,engine.values(form,forms));
+  const unknown={...f,workerSchedule:{...f.workerSchedule,partial:undefined}};
+  const positive={...f,roomTypes:[{units:5}],patientTypes:{autonomo:7,colaborador:0,noColaborador:3,encamado:0},workerSchedule:{...f.workerSchedule,partial:[{people:2}]}};
+  const empty={...f,auxEnfermeria:0,camas:0,patientTypes:{autonomo:0,colaborador:0,noColaborador:0,encamado:0},workerSchedule:{...f.workerSchedule,full:[]}};
+  return {single:await resolve('centro_unico',f),unit:await resolve('unidad',f,[f,positive]),center:await resolve('centro',f,[f,positive]),unknown:await resolve('centro_unico',unknown),positive:await resolve('centro_unico',positive),empty:await resolve('centro_unico',empty),manual:engine.resolve('Hay {{personal_jornada_parcial}} personas a jornada parcial.',engine.values(f)).text};
+ });
+ for(const key of ['single','unit']){
+  expect(result[key].text).toContain('14 personas trabajadoras a jornada completa.');
+  expect(result[key].text).not.toContain('personas trabajadoras a jornada parcial.');
+  expect(result[key].text).toContain('Se registran 3 residentes parcialmente colaboradores (PC).');
+  expect(result[key].text).not.toContain('residentes no colaboradores (NC).');
+  expect(result[key].text).not.toContain('[[OMITIR_SI_CERO');
+  expect(result[key].pending).not.toContain('personal_jornada_parcial');
+ }
+ expect(result.single.text).toContain('El centro cuenta con 10 camas.');
+ expect(result.single.text).not.toContain('0 habitaciones.');
+ expect(result.single.text).not.toContain('El conjunto de las unidades evaluadas dispone');
+ expect(result.center.text).toContain('5 habitaciones.');
+ expect(result.center.text).toContain('20 camas.');
+ expect(result.center.text).toContain('28 personas trabajadoras');
+ expect(result.unknown.text).toContain('[Pendiente: personal_jornada_parcial]');
+ expect(result.unknown.pending).toContain('personal_jornada_parcial');
+ expect(result.positive.text).toContain('2 personas trabajadoras a jornada parcial.');
+ expect(result.positive.text).toContain('Se registran 3 residentes no colaboradores (NC).');
+ expect(result.positive.text).not.toContain('residentes parcialmente colaboradores (PC).');
+ for(const phrase of ['personas trabajadoras en diferentes turnos.','personas trabajadoras a jornada completa.','personas trabajadoras a jornada parcial.','personas, a fecha de la toma de datos.','son no autónomos (NA).','residentes no colaboradores (NC).','residentes parcialmente colaboradores (PC).',' habitaciones.',' camas.'])expect(result.empty.text).not.toContain(phrase);
+ expect(result.manual).toBe('Hay 0 personas a jornada parcial.');
+});
+
 test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({page})=>{
  test.setTimeout(120000);
  await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',route=>route.fulfill({path:require.resolve('jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
@@ -299,8 +334,8 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
  const result=await page.evaluate(async()=>{
   const tpl=await (await fetch('plantillas/MAPO_Hospitalizacion.docx')).arrayBuffer();
   const base={empresa:'Prueba',centroTrabajo:'Residencia de prueba',direccion:'Dirección de prueba',camas:10,nc:2,pc:3,na:5,op:4,patientTypes:{autonomo:5,colaborador:3,noColaborador:2,encamado:0}};
-  const a={...base,unidad:'Unidad A',patientProfiles:{selected:['hemiplejia','demencia','otros'],other:'Parkinson & otras condiciones <prueba>'}};
-  const b={...base,unidad:'Unidad B',patientProfiles:{selected:['fracturas'],other:'No debe aparecer'}};
+  const a={...base,unidad:'Unidad A',auxEnfermeria:14,auxGeriatria:0,workerSchedule:{full:[{start:'07:00',end:'15:00',people:14}],partial:[]},patientProfiles:{selected:['hemiplejia','demencia','otros'],other:'Parkinson & otras condiciones <prueba>'}};
+  const b={...base,unidad:'Unidad B',workerSchedule:{full:[],partial:[{start:'09:00',end:'13:00',people:2}]},patientProfiles:{selected:['fracturas'],other:'No debe aparecer'}};
   const r={mapo:1,fs:1,fa:1,fc:1,famb:1,ff:1,nivel:'Irrelevante',details:{pmb:0,pmwc:0,pmh:0,pmamb:0}};
   async function paragraphs(form,forms){
    const blob=await window.MAPOWordGenerator.generate(tpl,{form,result:r},false,forms);
@@ -325,6 +360,10 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
  expect(result.b[pos+1]).toBe('• Residentes con fracturas.');
  expect(result.b).not.toContain(selected[0]);expect(result.b.join(' ')).not.toContain('No debe aparecer');
  expect(result.empty).not.toContain(singleIntro);
+ expect(result.single.join(' ')).toContain('14 personas trabajadoras a jornada completa.');
+ expect(result.single.join(' ')).not.toContain('personas trabajadoras a jornada parcial.');
+ expect(result.a.join(' ')).not.toContain('personas trabajadoras a jornada parcial.');
+ expect(result.b.join(' ')).toContain('2 personas trabajadoras a jornada parcial.');
 });
 
 test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intacto',async({page},info)=>{
