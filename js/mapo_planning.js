@@ -47,7 +47,7 @@ function open(withSimulation=false){
  if(typeof formData==='undefined'||!formData)return;
  const host=screen();if(!host)return;
  ['accessScreen','studySelection','roomSetup','moduleHub','studyPanel','result','globalResults','multiRoomResultsHub','mapoSimulation','reportTablesPanel','wordReportPanel','templateAdmin'].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=true;});
- host.hidden=false;draw(withSimulation);host.scrollIntoView({block:'start'});
+ host.hidden=false;host.removeAttribute('aria-hidden');host.style.removeProperty('display');draw(withSimulation);host.scrollIntoView({block:'start'});
 }
 function init(){
  const result=document.getElementById('result');if(!result)return;

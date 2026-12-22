@@ -348,6 +348,9 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
   console.log('Movilizaciones: turno '+turn);
   await page.locator('[data-mob-turn="'+turn+'"]').click();
   await expect(row.locator('.mob-count')).toHaveCount(4);
+  await expect(page.locator('[data-mob-id]:not([data-custom="true"])')).toHaveCount(16);
+  await expect(page.locator('[data-mob-id="roll_bed"],[data-mob-id="floor_recovery"],[data-mob-id="bed_exam"],[data-mob-id="exam_bed"]')).toHaveCount(0);
+
   for(let i=0;i<keys.length;i++)await row.locator('[data-mob-key="'+keys[i]+'"]').fill(String(1+turn*4+i));
   if(turn===0){
    const legacy=page.locator('[data-mob-id="custom_legacy"]');
@@ -396,6 +399,28 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  await page.screenshot({path:info.outputPath('movilizaciones-movil.png'),fullPage:true});
  expect(errors).toEqual([]);
+});
+
+test('Movilizaciones retiradas: datos históricos visibles como personalizadas sin alterar el cálculo',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('[data-room-name="0"]').fill('Centro');
+ await page.locator('#roomSetupNext').click();
+ await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:/^Tareas de movilización$/})}).click();
+ const before=await page.evaluate(()=>{
+  const entries={roll_bed:{manualTotal:[2,0,1],manualPartial:[1,0,0],aidedTotal:[3,0,0],aidedPartial:[0,0,2]},floor_recovery:{manualTotal:[0,0,0],manualPartial:[0,0,0],aidedTotal:[0,0,0],aidedPartial:[0,0,0]}};
+  window.formData.mobilizations={entries,custom:[]};
+  return window.MAPOCalculationEngine.taskTotalsFrom(window.formData);
+ });
+ await page.locator('[data-mob-turn="0"]').click();
+ const row=page.locator('[data-mob-id="roll_bed"][data-custom="true"]');
+ await expect(row.locator('.mob-custom-name')).toHaveValue('Giro / rodamiento de un lado a otro en la cama');
+ await expect(row.locator('[data-mob-key="manualTotal"]')).toHaveValue('2');
+ await expect(page.locator('[data-mob-id="floor_recovery"]')).toHaveCount(0);
+ await page.locator('[data-mob-turn="2"]').click();
+ await expect(row.locator('[data-mob-key="manualTotal"]')).toHaveValue('1');
+ expect(await page.evaluate(()=>window.formData.mobilizations.custom.length)).toBe(1);
+ expect(await page.evaluate(()=>window.MAPOCalculationEngine.taskTotalsFrom(window.formData))).toEqual(before);
 });
 
 test('Fotografías: registro único en equipos mayores y aspecto común en menores y sillas',async({page},info)=>{

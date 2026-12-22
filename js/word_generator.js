@@ -1014,7 +1014,7 @@ function fillTemplateTables(xml,f,r){
   const idx=rr.indexOf(totalRow);
   const sample=rr.slice(0,idx).reverse().find(row=>/^Otros\s*:/i.test(text(cells(row)[0]||row)))||rr[idx-1];
   if(!sample||cells(sample).length<7)throw Error('No existe fila base de tareas en '+ti);
-  const related=customs.filter(c=>keys.includes(c.category));
+  const related=customs.filter(c=>keys.includes(c.category)||(c.category==null&&keys.some(k=>(f.mobilizations?.entries?.[c.id]?.[k]||[]).some(v=>Number(v)>0))));
   // Unificar una misma movilización registrada en distintos turnos,
   // respetando las seis columnas y sin cambiar los totales originales.
   const grouped=new Map();

@@ -6,7 +6,7 @@
 function emptyEntry(){return{manualTotal:[0,0,0],manualPartial:[0,0,0],aidedTotal:[0,0,0],aidedPartial:[0,0,0]};}
 function normalizeMobilizations(form){
  const source=form?.mobilizations;
- if(source&&source.entries&&typeof source.entries==='object')return source;
+ if(source&&source.entries&&typeof source.entries==='object')return window.recoverRetiredMobilizations({...source,custom:Array.isArray(source.custom)?[...source.custom]:[]});
  const out={entries:{},custom:[]};
  const tasks=form?.tasks&&typeof form.tasks==='object'?form.tasks:{};
  Object.keys(tasks).forEach(id=>{
@@ -22,7 +22,7 @@ function normalizeMobilizations(form){
    dst.manualTotal[0]=Number(x.tm||0);dst.aidedTotal[0]=Number(x.ta||0);dst.manualPartial[0]=Number(x.pm||0);dst.aidedPartial[0]=Number(x.pa||0);
    out.custom.push({id,name:x.name||''});out.entries[id]=dst;
  });
- return out;
+ return window.recoverRetiredMobilizations(out);
 }
 function makeMobilizationView(form){
  const mobilizations=normalizeMobilizations(form),entries=mobilizations.entries||{},tasks={};
