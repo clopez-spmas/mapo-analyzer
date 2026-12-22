@@ -14,3 +14,7 @@ Hospitalización es la referencia de interfaz y flujo. El prototipo ambulatorio 
 ## Brechas actuales
 
 Pantalla única simplificada, formularios incompletos, simulación parcial, planificación sin conexión a simulación ni persistencia, Word pendiente, validación metodológica y funcional pendiente.
+
+## Independencia operativa
+
+Cada modalidad permite crear, recuperar, cumplimentar, calcular, simular, planificar y generar su informe sin iniciar la otra. Datos, estados, motores y archivos aislados por modalidad. Compartir componentes visuales no implica compartir estados ni cálculos.
