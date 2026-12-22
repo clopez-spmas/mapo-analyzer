@@ -569,7 +569,7 @@ for(const units of [1,2]){
  });
 }
 
-test('Planificación: medidas estandarizadas solo cuando se reducen FS y FF, editables y sin duplicados',async({page})=>{
+test('Planificación: medidas estandarizadas solo cuando se reducen FS, FA y FF, editables y sin duplicados',async({page})=>{
  test.setTimeout(60000);
  await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
  await page.locator('[data-study="hospitalizacion"]').click();
@@ -577,7 +577,7 @@ test('Planificación: medidas estandarizadas solo cuando se reducen FS y FF, edi
  await page.locator('[data-room-name="0"]').fill('Unidad A');await page.locator('[data-room-name="1"]').fill('Unidad B');
  await page.locator('#roomSetupNext').click();
  await page.evaluate(()=>{
-  const f={op:4,nc:2,pc:3,fs_elevadores:false,fs_camillas:false,fs_camas3:false,fa_sabana:false,fa_dos:false,fa_camas3:false,ff_curso:false,ff_cobertura:0,ff_antiguedad:false,ff_eficacia:false,ff_informacion:false,mobilizations:{entries:{head_bed:{manualTotal:[10,0,0],manualPartial:[0,0,0],aidedTotal:[0,0,0],aidedPartial:[0,0,0]}},custom:[]},bathTypes:[{units:1}],wcTypes:[{units:1}],roomTypes:[{units:1}]};
+  const f={op:4,nc:2,pc:3,fs_elevadores:false,fs_camillas:false,fs_camas3:false,fa_sabana:false,fa_dos:false,fa_camas3:false,ff_curso:false,ff_cobertura:0,ff_antiguedad:false,ff_eficacia:false,ff_informacion:false,mobilizations:{entries:{head_bed:{manualTotal:[10,0,0],manualPartial:[10,0,0],aidedTotal:[0,0,0],aidedPartial:[0,0,0]}},custom:[]},bathTypes:[{units:1}],wcTypes:[{units:1}],roomTypes:[{units:1}]};
   const r=window.MAPOCalculationEngine.calculateHospitalizacionFactors(f);
   r.mapo=(f.nc/f.op*r.fs+f.pc/f.op*r.fa)*r.fc*r.famb*r.ff;r.nivel='Medio';
   const rooms=window.MAPOMultiRoom.state.rooms;
@@ -618,6 +618,20 @@ test('Planificación: medidas estandarizadas solo cuando se reducen FS y FF, edi
  await page.evaluate(()=>{window.MAPOMultiRoom.syncCurrentRoom();window.MAPOResultScreens.openRoomSimulation(1);});
  await page.locator('#simToPlan').click();
  await expect(items).toHaveCount(0);
+ // Mejorar la dotación sin alcanzar la adecuación no reduce FA.
+ await page.locator('#planPrevious').click();
+ await yes('Hay sábana o tabla deslizante');
+ await yes('Hay al menos dos ayudas menores adicionales');
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(0);
+ await page.locator('#planPrevious').click();
+ await page.locator('[data-sim-mob="0"][data-sim-mob-kind="partial"][data-sim-mob-role="aided"]').fill('90');
+ await page.locator('#recalcMapoSimulation').click();
+ await expect.poll(()=>page.evaluate(()=>window.MAPOSimulation.getImprovedFactors())).toEqual(['fa']);
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(1);
+ expect(await getMeasures()).toEqual([{factor:'fa',text:"Dotar a cada pareja de personas trabajadoras de los equipos de ayuda menores necesarios (sábanas y/o tablas deslizantes, rollbord, grúas de bipedestación, cinturones ergonómicos, etc.), con el objetivo de facilitar las movilizaciones auxiliadas de residentes parcialmente colaboradores y reducir la sobrecarga biomecánica del personal."}]);
+ await expect(plan.locator('[data-plan-sim]')).toHaveCount(0);
 });
 
 test('Pantallas de resultados, simulación, planificación e informe: encabezados únicos',async({page})=>{
