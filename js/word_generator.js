@@ -1659,7 +1659,7 @@ async function insertDescriptivePhotos(zip,xml,f){
  let id=20000;
  const drawing=(rel,id,cx,cy)=>'<w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="Foto equipo '+id+'"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Equipo"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+rel+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>';
  for(const key of ['instalaciones','equipos','menores','sillas']){
-  const photos=records[key]?.fotos||[];if(!photos.length)continue;
+  const photos=(records[key]?.fotos||[]).filter(photo=>photo?.imagen);if(!photos.length)continue;
   const marker='<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>';if(!xml.includes(marker))throw Error('No se encuentra la ubicación de las fotografías de '+key);
   let block='';
   for(const photo of photos){
@@ -1681,7 +1681,7 @@ async function insertDescriptiveBlocks(xml,f,forms=[f]){
  if(!window.MAPOTextTemplates)return xml;
  const blocks=await descriptiveBlocks(f,forms);
  const markers={[forms.length<=1?'centro_unico':'unidad']:'factores_organizativos',frecuencia:'descripcion_frecuencia',instalaciones:'descripcion_instalaciones',equipos:'descripcion_equipos',formacion:'descripcion_formacion'};
- const photo=(key)=>(f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).length?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'';
+ const photo=(key)=>(f.informeDescriptivo?.textosModelo?.[key]?.fotos||[]).some(photo=>photo?.imagen)?'<w:p><w:r><w:t>MAPOPHOTO_'+key+'</w:t></w:r></w:p>':'';
  const heading=(title)=>'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>'+xesc(title)+'</w:t></w:r></w:p>';
  for(const [key,markerName] of Object.entries(markers)){
   let block=(blocks[key]||'')+photo(key);

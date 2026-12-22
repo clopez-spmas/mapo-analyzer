@@ -126,25 +126,39 @@ function fitPhotoCaption(field,reference){
  const observer=new ResizeObserver(()=>{if(!field.isConnected){observer.disconnect();return;}fit();});observer.observe(reference);
 }
 function mountPhotos(host,record,key){
- const photos=record.fotos||(record.fotos=[]);
+ const photos=Array.isArray(record.fotos)?record.fotos:(record.fotos=[]);
  const panel=document.createElement('section');panel.className='mapo-photo-grid';panel.dataset.photoKind=key;
  const title=document.createElement('h4');title.textContent='Fotografías';
  const rows=document.createElement('div'),status=document.createElement('p');status.setAttribute('role','status');
- const add=document.createElement('button');add.type='button';add.textContent='+ Añadir fotografía';add.className='secondary mapo-photo-add';
- const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.multiple=true;picker.hidden=true;
+ const add=document.createElement('button');add.type='button';add.className='secondary mapo-photo-add';
  const descLabel='Texto explicativo de la foto';
- const button=(label,cls='secondary')=>{const el=document.createElement('button');el.type='button';el.textContent=label;el.className=cls;return el;};
+ const button=(label,cls='secondary')=>{const el=document.createElement('button');el.type='button';el.className=cls;el.textContent=label;return el;};
+ add.textContent='+ Añadir fotografía';
  const cell=()=>{const el=document.createElement('div');el.className='mapo-photo-cell';return el;};
  function dirty(){window.MAPOCloseGuard?.markDirty();}
  async function imageData(file){
- if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024)throw Error('Seleccione una imagen JPEG, PNG o WebP de hasta 25 MB.');
- const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',0.82);}finally{URL.revokeObjectURL(url);}
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024)throw Error('Seleccione una imagen JPEG, PNG o WebP de hasta 25 MB.');
+  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo procesar la imagen.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',0.82);}finally{URL.revokeObjectURL(url);}
  }
- async function ingest(files,target){try{for(const file of files){const imagen=await imageData(file);if(!panel.isConnected)return;if(target){if(photos.includes(target))target.imagen=imagen;break;}photos.push({imagen,pie:record.piePendiente||''});delete record.piePendiente;dirty();}dirty();render();status.textContent='Fotografías incorporadas al estudio.';}catch(e){status.textContent=e.message;}}
+ // Igual que en equipos mayores: añadir crea una fila vacía, no abre el selector.
+ function addRow(){
+  const photo={imagen:'',pie:record.piePendiente||''};photos.push(photo);delete record.piePendiente;dirty();render();return photo;
+ }
+ function rowInput(photo){return rows.querySelector('[data-photo-index="'+photos.indexOf(photo)+'"] input[type="file"]');}
+ async function ingest(files,target){
+  if(!files.length)return;
+  if(files.length!==1){status.textContent='Seleccione o arrastre una sola fotografía por fila.';return;}
+  try{
+   const imagen=await imageData(files[0]);if(!panel.isConnected)return;
+   if(!target)target=addRow();
+   if(!photos.includes(target))return;
+   target.imagen=imagen;dirty();render();status.textContent='Fotografía incorporada al estudio.';
+  }catch(e){status.textContent=e.message;}
+ }
  function bindDrop(zone,target){
   zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('mapo-photo-drag');});
   zone.addEventListener('dragleave',()=>zone.classList.remove('mapo-photo-drag'));
-  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('mapo-photo-drag');ingest([...e.dataTransfer.files],target);});
+  zone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();zone.classList.remove('mapo-photo-drag');ingest([...e.dataTransfer.files],target);});
  }
  function captionField(value,aria,placeholder,save){
   const field=document.createElement('textarea');field.className='mapo-photo-caption';field.rows=2;field.placeholder=placeholder;field.setAttribute('aria-label',aria);field.value=value||'';field.addEventListener('input',()=>{save(field.value);dirty();});return field;
@@ -155,23 +169,35 @@ function mountPhotos(host,record,key){
   if(!photos.length){
    const row=document.createElement('div');row.dataset.photoEmpty='';row.className='mapo-photo-row';
    const left=cell(),right=cell(),drop=button('Seleccionar o arrastrar imagen','secondary mapo-photo-drop');
-   drop.dataset.photoImage='';drop.onclick=()=>picker.click();bindDrop(drop);
+   drop.dataset.photoImage='';drop.onclick=()=>rowInput(addRow())?.click();bindDrop(drop,null);
    const caption=captionField(record.piePendiente,'Pie de foto pendiente','+ Introducir texto explicativo de la foto',value=>record.piePendiente=value);
    caption.dataset.photoCaption='';left.append(drop);right.append(caption);row.append(left,right);rows.append(row);fitPhotoCaption(caption,drop);
   }
-  for(const photo of photos){
-   const row=document.createElement('div');row.dataset.photoRow='';row.className='mapo-photo-row';
-   const left=cell(),right=cell(),frame=document.createElement('div');frame.dataset.photoImage='';frame.className='mapo-photo-frame';
-   const img=document.createElement('img');if(/^data:image\/(jpeg|png|webp);base64,/i.test(photo.imagen||''))img.src=photo.imagen;img.alt='Fotografía de la unidad';frame.append(img);bindDrop(frame,photo);
+  for(const [i,photo] of photos.entries()){
+   const row=document.createElement('div');row.dataset.photoRow='';row.dataset.photoIndex=String(i);row.className='mapo-photo-row';
+   const left=cell(),right=cell(),input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;input.setAttribute('aria-label','Imagen de la fotografía '+(i+1));input.onchange=()=>{const files=[...input.files];input.value='';ingest(files,photo);};
+   let reference;
+   if(photo.imagen){
+    const frame=document.createElement('div');frame.dataset.photoImage='';frame.className='mapo-photo-frame';
+    const img=document.createElement('img');if(/^data:image\/(jpeg|png|webp);base64,/i.test(photo.imagen))img.src=photo.imagen;img.alt='Fotografía de la unidad';frame.append(img);bindDrop(frame,photo);reference=frame;
+   }else{
+    const drop=button('Seleccionar o arrastrar imagen','secondary mapo-photo-drop');drop.dataset.photoImage='';drop.onclick=()=>input.click();bindDrop(drop,photo);reference=drop;
+   }
    const caption=captionField(photo.pie,'Pie de foto','+ Introducir texto explicativo de la foto',value=>photo.pie=value);caption.dataset.photoCaption='';
-   const change=button('Cambiar imagen'),input=document.createElement('input');input.type='file';input.accept=picker.accept;input.hidden=true;change.onclick=()=>input.click();input.onchange=()=>ingest([...input.files],photo);
-   const remove=button('Eliminar fotografía');remove.onclick=async()=>{if(!await window.MAPODialog?.confirm('¿Eliminar esta fotografía?'))return;const i=photos.indexOf(photo);if(i>=0)photos.splice(i,1);dirty();render();};
-   const actions=document.createElement('div');actions.className='mapo-photo-actions';actions.append(change,remove);
-   left.append(frame,input);right.append(caption);row.append(left,right,actions);rows.append(row);fitPhotoCaption(caption,frame);
+   const actions=document.createElement('div');actions.className='mapo-photo-actions';
+   const imageActions=document.createElement('div');imageActions.className='mapo-photo-image-actions';
+   if(photo.imagen){
+    const change=button('Cambiar imagen');change.onclick=()=>input.click();
+    const removeImage=button('Quitar imagen');removeImage.onclick=()=>{photo.imagen='';dirty();render();};
+    imageActions.append(change,removeImage);
+   }
+   const remove=button('Eliminar fila');remove.onclick=async()=>{if(!await window.MAPODialog?.confirm('¿Eliminar esta fila y su contenido?'))return;const index=photos.indexOf(photo);if(index>=0)photos.splice(index,1);dirty();render();};
+   actions.append(imageActions,remove);
+   left.append(reference,input);right.append(caption);row.append(left,right,actions);rows.append(row);fitPhotoCaption(caption,reference);
   }
  }
- add.onclick=()=>picker.click();picker.onchange=()=>{ingest([...picker.files]);picker.value='';};
- panel.append(title,rows,add,picker,status);host.append(panel);render();
+ add.onclick=()=>{addRow();status.textContent='';};
+ panel.append(title,rows,add,status);host.append(panel);render();
 }
 const sectionNames={centro_unico:'Descripción del centro',centro:'Descripción general del centro',unidad:'Descripción específica de la unidad',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
 function sectionKeys(forms){return Object.keys(sectionNames).filter(k=>forms.length<=1?!['centro','unidad'].includes(k):k!=='centro_unico');}
@@ -196,7 +222,7 @@ function recordFor(f,key){
  }
  const legacy=d[key==='unidad'?'organizacion':key];return r[key]||(key==='unidad'?r.organizacion:null)||{texto:typeof legacy==='string'?legacy:'',revisado:false};
 }
-function signature(required,record,vals){return JSON.stringify([required,resolve(record.texto||'',vals),record.html||'',record.fotos||[],record.justificaciones||{}]);}
+function signature(required,record,vals){return JSON.stringify([required,resolve(record.texto||'',vals),record.html||'',(record.fotos||[]).filter(photo=>photo?.imagen||String(photo?.pie||'').trim()),record.justificaciones||{}]);}
 async function validate(forms){
  const errors=[],warnings=[];
  for(let i=0;i<forms.length;i++){
@@ -208,7 +234,7 @@ async function validate(forms){
    if(parts.mandatory&&!String(record.texto||'').trim())errors.push({unit:i,key,message:where+': debe redactar el texto obligatorio.'});
    if(/\bxxx\b/i.test(String(record.texto||'')))errors.push({unit:i,key,message:where+': sustituya los marcadores XXX por datos reales.'});
    for(const k of new Set([...required.pending,...optional.pending]))errors.push({unit:i,key,variable:k,message:where+': '+k+' pendiente.'});
-   if((record.texto||record.html||(record.fotos||[]).length)&&(!record.revisado||record.firma!==signature(required,record,effective)))warnings.push({unit:i,key,message:where+': contenido sin revisar o modificado desde la revisión.'});
+   if((record.texto||record.html||(record.fotos||[]).some(photo=>photo?.imagen||String(photo?.pie||'').trim()))&&(!record.revisado||record.firma!==signature(required,record,effective)))warnings.push({unit:i,key,message:where+': contenido sin revisar o modificado desde la revisión.'});
   }
  }
  return {errors,warnings};

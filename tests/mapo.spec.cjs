@@ -186,17 +186,23 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  await expect.poll(()=>field.evaluate(e=>e.scrollHeight<=e.clientHeight+1)).toBeTruthy();
  await field.fill('Pie antes de cargar');
  await page.screenshot({path:info.outputPath('instalaciones-sin-fotos.png'),fullPage:true});
- const chooser=page.waitForEvent('filechooser');
+ let dialogs=0;page.on('filechooser',()=>dialogs++);
  await section.getByRole('button',{name:'+ Añadir fotografía',exact:true}).click();
- await (await chooser).setFiles({name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
  const row=section.locator('[data-photo-row]').first();
  await expect(row).toBeVisible();
+ await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Pie antes de cargar');
+ await expect(row.locator('img')).toHaveCount(0);
+ expect(dialogs).toBe(0);
+ const chooser=page.waitForEvent('filechooser');
+ await row.getByRole('button',{name:'Seleccionar o arrastrar imagen'}).click();
+ await (await chooser).setFiles({name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
+ await expect(row.locator('img')).toBeVisible();
  await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Pie antes de cargar');
  await row.getByRole('textbox',{name:'Pie de foto'}).fill('Fotografía de prueba');
  const a=await row.locator('[data-photo-image]').boundingBox(),b=await row.locator('[data-photo-caption]').boundingBox();
  expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);
  expect(Math.abs(a.y-b.y)).toBeLessThan(2);
- const aligned=async()=>{const a=await row.getByRole('button',{name:'Cambiar imagen'}).boundingBox(),b=await row.getByRole('button',{name:'Eliminar fotografía'}).boundingBox();return Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2;};
+ const aligned=async()=>{const a=await row.locator('.mapo-photo-image-actions').boundingBox(),b=await row.getByRole('button',{name:'Eliminar fila'}).boundingBox();return Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2;};
  await expect.poll(aligned).toBeTruthy();
  const caption=row.getByRole('textbox',{name:'Pie de foto'});
  const h=(await caption.boundingBox()).height;
@@ -204,6 +210,24 @@ test('Instalaciones: fotografia y pie en columnas',async({page},info)=>{
  await expect.poll(async()=>(await caption.boundingBox()).height).toBeGreaterThan(h);
  await expect.poll(aligned).toBeTruthy();
  await page.screenshot({path:info.outputPath('instalaciones-fotos.png'),fullPage:true});
+ await section.getByRole('button',{name:'+ Añadir fotografía',exact:true}).click();
+ const allRows=section.locator('[data-photo-row]'),second=allRows.nth(1);
+ await expect(allRows).toHaveCount(2);
+ await expect(second.getByRole('button',{name:'Seleccionar o arrastrar imagen'})).toBeVisible();
+ expect(dialogs).toBe(1);
+ await second.getByRole('textbox',{name:'Pie de foto'}).fill('Segunda fila pendiente');
+ await page.locator('#directAccess').click();
+ await page.locator('.dashboard-card').filter({hasText:'Instalaciones'}).click();
+ await expect(allRows).toHaveCount(2);
+ await expect(second.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Segunda fila pendiente');
+ const saved=await caption.inputValue();
+ await row.getByRole('button',{name:'Quitar imagen'}).click();
+ await expect(row.locator('img')).toHaveCount(0);
+ await expect(caption).toHaveValue(saved);
+ await second.getByRole('button',{name:'Eliminar fila'}).click();
+ await page.getByRole('dialog',{name:'Confirmación'}).getByRole('button',{name:'Aceptar'}).click();
+ await expect(allRows).toHaveCount(1);
+ await expect(caption).toHaveValue(saved);
 });
 
 test('Otras personas MMP: blanco inicial y cero explícito',async({page})=>{
@@ -336,6 +360,13 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
   const base={empresa:'Prueba',centroTrabajo:'Residencia de prueba',direccion:'Dirección de prueba',camas:10,nc:2,pc:3,na:5,op:4,patientTypes:{autonomo:5,colaborador:3,noColaborador:2,encamado:0}};
   const a={...base,unidad:'Unidad A',auxEnfermeria:14,auxGeriatria:0,workerSchedule:{full:[{start:'07:00',end:'15:00',people:14}],partial:[]},patientProfiles:{selected:['hemiplejia','demencia','otros'],other:'Parkinson & otras condiciones <prueba>'}};
   const b={...base,unidad:'Unidad B',workerSchedule:{full:[],partial:[{start:'09:00',end:'13:00',people:2}]},patientProfiles:{selected:['fracturas'],other:'No debe aparecer'}};
+  const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
+  const image=canvas.toDataURL('image/jpeg');
+  a.informeDescriptivo={textosModelo:{
+   instalaciones:{fotos:[{imagen:image,pie:'Foto válida instalaciones'},{imagen:'',pie:'Pie pendiente sin imagen'}]},
+   menores:{fotos:[{imagen:'',pie:''}]},
+   sillas:{fotos:[{imagen:'',pie:'Borrador sillas'}]}
+  }};
   const r={mapo:1,fs:1,fa:1,fc:1,famb:1,ff:1,nivel:'Irrelevante',details:{pmb:0,pmwc:0,pmh:0,pmamb:0}};
   async function paragraphs(form,forms){
    const blob=await window.MAPOWordGenerator.generate(tpl,{form,result:r},false,forms);
@@ -364,6 +395,13 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
  expect(result.single.join(' ')).not.toContain('personas trabajadoras a jornada parcial.');
  expect(result.a.join(' ')).not.toContain('personas trabajadoras a jornada parcial.');
  expect(result.b.join(' ')).toContain('2 personas trabajadoras a jornada parcial.');
+ for(const doc of [result.single,result.a]){
+  expect(doc).toContain('Foto válida instalaciones');
+  expect(doc.join(' ')).not.toContain('Pie pendiente sin imagen');
+  expect(doc.join(' ')).not.toContain('Borrador sillas');
+  expect(doc.join(' ')).not.toContain('MAPOPHOTO_');
+ }
+ expect(result.b).not.toContain('Foto válida instalaciones');
 });
 
 test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intacto',async({page},info)=>{
@@ -478,7 +516,10 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  await expect(eq.locator('.mapo-photo-head')).toHaveText('ImagenMarca / modelo');
  await expect(page.locator('[data-photo-kind="equipos"]')).toHaveCount(0);
  await expect(page.locator('.mapo-photo-grid')).toHaveCount(1);
- await eq.getByRole('button',{name:'+ Introducir marca / modelo'}).click();
+ let dialogs=0;page.on('filechooser',()=>dialogs++);
+ await eq.getByRole('button',{name:'+ Añadir equipo',exact:true}).click();
+ await expect(eq.locator('[data-photo-row]')).toHaveCount(1);
+ expect(dialogs).toBe(0);
  await eq.getByRole('textbox',{name:'Marca / modelo'}).fill('Grúa modelo A');
  const file=page.waitForEvent('filechooser');await eq.getByRole('button',{name:'Seleccionar o arrastrar imagen'}).click();await (await file).setFiles(sample);
  await expect(eq.locator('img')).toBeVisible();
@@ -517,8 +558,14 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
   const left=await select.boundingBox(),right=await field.boundingBox();
   expect(Math.abs(left.y-right.y)).toBeLessThan(2);expect(Math.abs(left.width-right.width)).toBeLessThan(3);
   await field.fill('Descripción '+key);
-  const chooser=page.waitForEvent('filechooser');await select.click();await (await chooser).setFiles(sample);
+  const before=dialogs;
+  await grid.getByRole('button',{name:'+ Añadir fotografía',exact:true}).click();
   const row=grid.locator('[data-photo-row]').first();
+  await expect(grid.locator('[data-photo-row]')).toHaveCount(1);
+  await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción '+key);
+  await expect(row.locator('img')).toHaveCount(0);
+  expect(dialogs).toBe(before);
+  const chooser=page.waitForEvent('filechooser');await row.getByRole('button',{name:'Seleccionar o arrastrar imagen'}).click();await (await chooser).setFiles(sample);
   await expect(row.locator('img')).toBeVisible();
   await expect(row.getByRole('textbox',{name:'Pie de foto'})).toHaveValue('Descripción '+key);
   if(key==='menores'){
