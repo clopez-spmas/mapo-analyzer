@@ -602,6 +602,7 @@ test('Planificación: medidas estandarizadas solo cuando se reducen FS y FF, edi
  const getMeasures=()=>page.evaluate(()=>window.formData.planificacionPreventiva.medidas.map(m=>({factor:m.factorSimulado,text:m.medida})));
  expect(await getMeasures()).toEqual([{factor:'fs',text:expected.fs},{factor:'ff',text:expected.ff}]);
  await expect(plan.locator('[data-plan-sim]')).toHaveCount(0);
+ await expect(items.nth(1).getByRole('textbox')).toHaveCount(1);
  await items.nth(1).getByRole('textbox').fill('Formación adaptada por el técnico.');
  await page.locator('#planPrevious').click();
  await page.locator('#simToPlan').click();

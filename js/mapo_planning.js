@@ -35,8 +35,8 @@ function draw(selectSimulation=false){
 
  html+='<div class="plan-measures" style="display:grid;gap:20px;margin:20px 0;">'+
  p.medidas.map((m,i)=>'<div class="plan-measure-item" style="padding-bottom:18px;border-bottom:1px solid var(--border,#dce5ef);">'+
- '<label for="planMeasure'+i+'" style="display:block;margin-bottom:8px;font-weight:600;">Medida propuesta'+(p.medidas.length>1?' '+(i+1):'')+'</label>'+
- '<textarea id="planMeasure'+i+'" data-plan-field="medida" data-plan-index="'+i+'" rows="5" style="display:block;width:100%;min-height:130px;box-sizing:border-box;resize:vertical;padding:12px;font:inherit;line-height:1.5;" placeholder="Describa la medida preventiva propuesta...">'+esc(m.medida||'')+'</textarea>'+
+ '<label id="planMeasureLabel'+i+'" for="planMeasure'+i+'" style="display:block;margin-bottom:8px;font-weight:600;">Medida propuesta'+(p.medidas.length>1?' '+(i+1):'')+'</label>'+
+ '<textarea id="planMeasure'+i+'" data-plan-field="medida" data-plan-index="'+i+'" rows="5" style="width:100%;min-height:130px;box-sizing:border-box;resize:vertical;padding:12px;font:inherit;line-height:1.5;" placeholder="Describa la medida preventiva propuesta...">'+esc(m.medida||'')+'</textarea>'+
  '<div class="actions" style="margin-top:10px;justify-content:flex-end;"><button type="button" class="secondary" data-plan-remove="'+i+'">Eliminar medida</button></div></div>').join('')+
  '</div>';
  html+='<div class="actions"><button type="button" class="secondary" id="planSaveJson">Guardar estudio JSON</button><button type="button" class="secondary" id="planReturnBottom">Volver a resultados</button></div>';
@@ -47,7 +47,8 @@ function draw(selectSimulation=false){
  if(window.MAPOTextTemplates?.richEditor)host.querySelectorAll('textarea[data-plan-field="medida"]').forEach(area=>{
   const measure=p.medidas[Number(area.dataset.planIndex)];
   const rich=window.MAPOTextTemplates.richEditor(area,()=>{measure.medida=area.value;measure.medidaHtml=area.dataset.richHtml||'';window.MAPOCloseGuard?.markDirty();});
-  rich.setText(measure.medida||'',measure.medidaHtml);area.after(rich.wrapper);
+  rich.setText(measure.medida||'',measure.medidaHtml);area.style.display='none';
+  rich.wrapper.querySelector('[contenteditable]')?.setAttribute('aria-labelledby','planMeasureLabel'+area.dataset.planIndex);area.after(rich.wrapper);
  });
  const redraw=()=>{capture();draw(false);};
  host.querySelector('#planAdd').onclick=()=>{capture();p.medidas.push({});draw(false);};
