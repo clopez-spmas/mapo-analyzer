@@ -350,6 +350,40 @@ test('Descripción automática: omitir exclusivamente ceros y conservar datos pe
  expect(result.manual).toBe('Hay 0 personas a jornada parcial.');
 });
 
+test('Descripción del centro: ignorar filas de habitaciones totalmente vacías, nunca datos pendientes',async({page})=>{
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.waitForFunction(()=>window.MAPOTextTemplates);
+ const result=await page.evaluate(async()=>{
+  const e=window.MAPOTextTemplates;
+  const blank={description:'',units:'',observations:'',bedHeight:'',sideRails:'',doorWidth:'',noWheels:''};
+  const counts=[11,22,3,1,4,2,1,4,2,2,1,1,6,2];
+  const rooms=counts.map((units,i)=>({description:'Tipo '+(i+1),units,between:false,foot:false,bedSection:false,underbed:false,chairHeight:false}));
+  const f={roomTypes:[...rooms,blank]};
+  const a=e.values(f);
+  const c=e.values(f,[f,{roomTypes:[{description:'Individual',units:3},{}]}]);
+  const pending=e.values({...f,roomTypes:[...rooms,{description:'Habitación pendiente',units:''}]});
+  const pendingCriterion=e.values({...f,roomTypes:[...rooms,{...blank,between:false}]});
+  const missing=e.values({roomTypes:[blank,{}]});
+  const zero=e.values({roomTypes:[{units:0},blank]});
+  const template=await e.load('centro','obligatorio');
+  const resolved=e.resolve(template,a);
+  const validation=await e.validate([f]);
+  return {count:a.habitaciones,total:a.habitaciones_estudio,types:a.tipos_habitaciones,deficiencies:a.deficiencias_habitaciones,multi:c.habitaciones_estudio,pending:pending.habitaciones_estudio,pendingCriterion:pendingCriterion.habitaciones_estudio,missing:missing.habitaciones_estudio,zero:zero.habitaciones_estudio,resolved,errors:validation.errors};
+ });
+ expect(result.count).toBe(62);
+ expect(result.total).toBe(62);
+ expect(result.types).toContain('11 × Tipo 1');
+ expect(result.deficiencies).toContain('Tipo 14 (2)');
+ expect(result.multi).toBe(65);
+ expect(result.pending).toBeNull();
+ expect(result.pendingCriterion).toBeNull();
+ expect(result.missing).toBeNull();
+ expect(result.zero).toBe(0);
+ expect(result.resolved.text).toContain('62 habitaciones.');
+ expect(result.resolved.pending).not.toContain('habitaciones_estudio');
+ expect(result.errors.some(x=>x.variable==='habitaciones_estudio')).toBe(false);
+});
+
 test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({page})=>{
  test.setTimeout(120000);
  await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',route=>route.fulfill({path:require.resolve('jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
