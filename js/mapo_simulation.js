@@ -3,9 +3,10 @@
 'use strict';
 let baseData=null,simulationData=null,baseResult=null,simulationChanged=false,activeContext=null;
 const savedSimulations=new Map();
-function contextKey(){const mr=window.MAPOMultiRoom?.state;return (mr?.study||window.selectedStudy||'hospitalizacion')+'|'+(mr?.active??0);}
+// Una simulación pertenece a la unidad concreta, no a otra que ocupe el mismo índice en un estudio nuevo.
+function contextKey(){const mr=window.MAPOMultiRoom?.state;return mr?.rooms?.[mr.active]||(mr?.study||window.selectedStudy||'hospitalizacion')+'|'+(mr?.active??0);}
 function persist(){if(!baseData||!simulationData||!activeContext)return; savedSimulations.set(activeContext,{baseData:clone(baseData),simulationData:clone(simulationData),baseResult:clone(baseResult),simulationChanged});}
-function capture(){if(!simulationData||!baseData)return;const panel=$('mapoSimulation');if(panel&&!panel.hidden){collect();persist();}}
+function capture(){if(!simulationData||!baseData||activeContext!==contextKey())return;const panel=$('mapoSimulation');if(panel&&!panel.hidden){collect();persist();}}
 
 const BEST={fs:.5,fa:.5,fc:.75,famb:.75,ff:.75};
 const LABEL={fs:'FS — Factor de elevación',fa:'FA — Factor de ayudas menores',fc:'FC — Factor de sillas de ruedas',famb:'Famb — Factor ambiente',ff:'FF — Factor formación'};
@@ -120,6 +121,28 @@ $('closeMapoSimulation').onclick=restoreResults;$('recalcMapoSimulation').onclic
  host.querySelectorAll('[data-sim-key],[data-sim-mob]').forEach(el=>el.addEventListener('change',capture));}
 function open(){if(typeof formData==='undefined'||!formData)throw new Error('No hay un estudio calculado para simular.');capture();const key=contextKey(),existing=savedSimulations.get(key);activeContext=key;if(existing){baseData=clone(existing.baseData);baseResult=clone(existing.baseResult);simulationData=clone(existing.simulationData);simulationChanged=existing.simulationChanged;}else{baseData=clone(formData);baseResult=typeof lastResult!=='undefined'&&lastResult?clone(lastResult):null;simulationData=clone(formData);simulationChanged=false;persist();}render();}
 function bind(){const b=$('openMapoSimulation');if(b)b.onclick=()=>{try{open();}catch(err){window.MAPODialog.alert('No se pudo abrir la simulación: '+err.message);}};}
-window.MAPOSimulation={open,capture,close:restoreResults,getReportResult:()=>{if(!baseData||!simulationData||!simulationChanged)return null;try{const result=calc(simulationData,false);return Number.isFinite(result.mapo)?{mapo:result.mapo}:null;}catch(e){return null;}},getProposedChanges:()=>{if(!baseData||!simulationData||!simulationChanged)return [];const changes=[...flattenChanges(baseData,simulationData),...simulationChanges(baseData,simulationData)];return changes.map(c=>({description:labelChange(c)+': '+formatChangeValue(c.from,c.path,c.percent)+' → '+formatChangeValue(c.to,c.path,c.percent),source:'Simulación MAPO'}));}};
+function currentSimulation(){const s=savedSimulations.get(contextKey());return s?.simulationChanged?s:null;}
+function improvedFactors(){
+ const s=currentSimulation();if(!s)return [];
+ try{
+  const before=s.baseResult&&Number.isFinite(s.baseResult.mapo)?s.baseResult:calc(s.baseData,false).f;
+  const after=calc(s.simulationData,false).f;
+  return Object.keys(BEST).filter(k=>before[k]!=null&&after[k]!=null&&Number.isFinite(Number(before[k]))&&Number.isFinite(Number(after[k]))&&Number(after[k])<Number(before[k]));
+ }catch(e){return [];}
+}
+function changeFactor(path){
+ if(/^ff_/.test(path))return 'ff';
+ if(/^fs_|^mobilizations\.\d+\|total\./.test(path))return 'fs';
+ if(/^fa_|^mobilizations\.\d+\|partial\./.test(path))return 'fa';
+ if(/^wheelchairTypes(?:\[|\.|$)/.test(path))return 'fc';
+ if(/^(?:bathTypes|wcTypes|roomTypes)(?:\[|\.|$)/.test(path))return 'famb';
+ return null;
+}
+function proposedChanges(){
+ const s=currentSimulation();if(!s)return [];
+ const changes=[...flattenChanges(s.baseData,s.simulationData),...simulationChanges(s.baseData,s.simulationData)];
+ return changes.map(c=>({description:labelChange(c)+': '+formatChangeValue(c.from,c.path,c.percent)+' → '+formatChangeValue(c.to,c.path,c.percent),source:'Simulación MAPO',factor:changeFactor(c.path)}));
+}
+window.MAPOSimulation={open,capture,close:restoreResults,getImprovedFactors:improvedFactors,getReportResult:()=>{const s=currentSimulation();if(!s)return null;try{const result=calc(s.simulationData,false);return Number.isFinite(result.mapo)?{mapo:result.mapo}:null;}catch(e){return null;}},getProposedChanges:proposedChanges};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })();

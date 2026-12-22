@@ -4,6 +4,21 @@
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 function state(){formData.planificacionPreventiva=formData.planificacionPreventiva||{medidas:[],alternativas:'',aprobadoPor:'',fechaAprobacion:''};return formData.planificacionPreventiva;}
 function screen(){return document.getElementById('planningPanel');}
+// Una medida por factor mejorado; el texto una vez incorporado pertenece al técnico.
+const STANDARD_MEASURES={
+ "fs": "Mejorar la suficiencia numérica de los equipos de ayuda mayores (grúas pasivas o de transferencia), incrementando su dotación hasta garantizar una ratio mínima de una grúa por cada ocho residentes no colaboradores.\n\nEl porcentaje de las movilizaciones totales con equipamiento de ayuda será mayor o igual al 90%.",
+ "ff": "Programar una formación específica teórico-práctica, de una duración mínima de 6 horas (al menos 3 horas prácticas), dirigida a todo el personal expuesto a la movilización de personas, conforme a los criterios establecidos en la metodología MAPO.\n\nLa formación deberá centrarse en la correcta selección y utilización de los equipos de ayuda mayores y menores, en función del grado de colaboración del residente y del tipo de movilización o transferencia a realizar, con el objetivo de evitar los levantamientos manuales y minimizar la sobrecarga biomecánica del personal.\n\nAsimismo, se deberá verificar periódicamente la eficacia de la formación mediante la observación directa de los procedimientos de trabajo y del uso efectivo y correcto de los equipos de ayuda durante las movilizaciones."
+};
+function addStandardMeasures(p,improved){
+ for(const factor of improved){
+  const medida=STANDARD_MEASURES[factor];if(!medida)continue;
+  const managed=p.medidasEstandarizadas||(p.medidasEstandarizadas={});
+  if(managed[factor])continue;
+  if(!p.medidas.some(m=>m.factorSimulado===factor||m.medida===medida))p.medidas.push({medida,origen:'Simulación MAPO',factorSimulado:factor});
+  managed[factor]=true;
+  window.MAPOCloseGuard?.markDirty();
+ }
+}
 function capture(){
  const p=state(),host=screen();if(!host||host.hidden)return;
  host.querySelectorAll('[data-plan-index]').forEach(el=>{const i=Number(el.dataset.planIndex),key=el.dataset.planField;p.medidas[i]=p.medidas[i]||{};p.medidas[i][key]=el.value;});
@@ -11,7 +26,8 @@ function capture(){
 }
 function draw(selectSimulation=false){
  const p=state(),host=screen();if(!host)return;
- const changes=selectSimulation&&window.MAPOSimulation?.getProposedChanges?.()||[];
+ const improved=window.MAPOSimulation?.getImprovedFactors?.()||[];
+ const changes=(selectSimulation&&window.MAPOSimulation?.getProposedChanges?.()||[]).filter(c=>!(improved.includes(c.factor)&&STANDARD_MEASURES[c.factor]));
  let html='<div class="section-heading"><div class="step-title-row"><h2>Planificación de la prevención</h2><button type="button" class="help-trigger" id="planHelp" aria-label="Ayuda sobre planificación preventiva" aria-haspopup="dialog">?</button></div></div>';
  html+='<div class="actions"><button type="button" class="secondary" id="returnPlanResults">← Volver a resultados</button><button type="button" id="planAdd">+ Añadir medida</button></div>';
  if(changes.length)html+='<div class="registry-card"><h3>Seleccionar mejoras de la simulación</h3><p>Las modificaciones simuladas son propuestas, no medidas implantadas. Seleccione cuáles desea añadir; después podrá concretar el texto de la medida.</p>'+changes.map((c,i)=>'<label style="display:block"><input type="checkbox" data-plan-sim="'+i+'"> '+esc(c.description)+'</label>').join('')+'<button type="button" id="planImport">Incorporar seleccionadas</button></div>';
@@ -35,7 +51,7 @@ function draw(selectSimulation=false){
  });
  const redraw=()=>{capture();draw(false);};
  host.querySelector('#planAdd').onclick=()=>{capture();p.medidas.push({});draw(false);};
- host.querySelectorAll('[data-plan-remove]').forEach(e=>e.onclick=()=>{capture();p.medidas.splice(Number(e.dataset.planRemove),1);draw(false);});
+ host.querySelectorAll('[data-plan-remove]').forEach(e=>e.onclick=()=>{capture();p.medidas.splice(Number(e.dataset.planRemove),1);window.MAPOCloseGuard?.markDirty();draw(false);});
  if(changes.length)host.querySelector('#planImport').onclick=()=>{capture();host.querySelectorAll('[data-plan-sim]:checked').forEach(e=>{const c=changes[Number(e.dataset.planSim)];if(c)p.medidas.push({medida:c.description,origen:'Simulación MAPO'});});draw(false);};
  const back=()=>{capture();window.MAPOResultScreens?.showResult?.();};
  host.querySelector('#planPrevious').onclick=()=>{capture();window.MAPOResultScreens?.showSimulation?.();};host.querySelector('#planNext').onclick=()=>{capture();window.MAPOResultScreens?.showWord?.();};
@@ -47,6 +63,7 @@ function open(withSimulation=false){
  if(typeof formData==='undefined'||!formData)return;
  const host=screen();if(!host)return;
  ['accessScreen','studySelection','roomSetup','moduleHub','studyPanel','result','globalResults','multiRoomResultsHub','mapoSimulation','reportTablesPanel','wordReportPanel','templateAdmin'].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=true;});
+ addStandardMeasures(state(),window.MAPOSimulation?.getImprovedFactors?.()||[]);
  host.hidden=false;host.removeAttribute('aria-hidden');host.style.removeProperty('display');draw(withSimulation);host.scrollIntoView({block:'start'});
 }
 function init(){

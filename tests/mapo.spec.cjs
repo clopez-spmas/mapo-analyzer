@@ -569,6 +569,56 @@ for(const units of [1,2]){
  });
 }
 
+test('Planificación: medidas estandarizadas solo cuando se reducen FS y FF, editables y sin duplicados',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('#roomCount').fill('2');
+ await page.locator('[data-room-name="0"]').fill('Unidad A');await page.locator('[data-room-name="1"]').fill('Unidad B');
+ await page.locator('#roomSetupNext').click();
+ await page.evaluate(()=>{
+  const f={op:4,nc:2,pc:3,fs_elevadores:false,fs_camillas:false,fs_camas3:false,fa_sabana:false,fa_dos:false,fa_camas3:false,ff_curso:false,ff_cobertura:0,ff_antiguedad:false,ff_eficacia:false,ff_informacion:false,mobilizations:{entries:{head_bed:{manualTotal:[10,0,0],manualPartial:[0,0,0],aidedTotal:[0,0,0],aidedPartial:[0,0,0]}},custom:[]},bathTypes:[{units:1}],wcTypes:[{units:1}],roomTypes:[{units:1}]};
+  const r=window.MAPOCalculationEngine.calculateHospitalizacionFactors(f);
+  r.mapo=(f.nc/f.op*r.fs+f.pc/f.op*r.fa)*r.fc*r.famb*r.ff;r.nivel='Medio';
+  const rooms=window.MAPOMultiRoom.state.rooms;
+  for(const room of rooms){Object.assign(room.formData,JSON.parse(JSON.stringify(f)));room.lastResult=JSON.parse(JSON.stringify(r));}
+  window.MAPOResultScreens.openRoomSimulation(0);
+ });
+ const yes=label=>page.getByRole('group',{name:label,exact:true}).getByText('Sí',{exact:true}).click();
+ const plan=page.locator('#planningPanel'),items=plan.locator('.plan-measure-item');
+ // Cambiar una respuesta sin reducir FF no crea ninguna medida.
+ await yes('Si tiene más de 2 años, se ha verificado su eficacia');
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(0);
+ await page.locator('#planPrevious').click();
+ await yes('Existe curso teórico-práctico adecuado de al menos 6 horas');
+ await page.locator('[data-sim-key="ff_cobertura"]').fill('100');
+ await yes('Hay suficientes elevadores utilizables');
+ await page.locator('#recalcMapoSimulation').click();
+ await expect.poll(()=>page.evaluate(()=>window.MAPOSimulation.getImprovedFactors().sort())).toEqual(['ff','fs']);
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(2);
+ const expected={"fs":"Mejorar la suficiencia numérica de los equipos de ayuda mayores (grúas pasivas o de transferencia), incrementando su dotación hasta garantizar una ratio mínima de una grúa por cada ocho residentes no colaboradores.\n\nEl porcentaje de las movilizaciones totales con equipamiento de ayuda será mayor o igual al 90%.","ff":"Programar una formación específica teórico-práctica, de una duración mínima de 6 horas (al menos 3 horas prácticas), dirigida a todo el personal expuesto a la movilización de personas, conforme a los criterios establecidos en la metodología MAPO.\n\nLa formación deberá centrarse en la correcta selección y utilización de los equipos de ayuda mayores y menores, en función del grado de colaboración del residente y del tipo de movilización o transferencia a realizar, con el objetivo de evitar los levantamientos manuales y minimizar la sobrecarga biomecánica del personal.\n\nAsimismo, se deberá verificar periódicamente la eficacia de la formación mediante la observación directa de los procedimientos de trabajo y del uso efectivo y correcto de los equipos de ayuda durante las movilizaciones."};
+ const getMeasures=()=>page.evaluate(()=>window.formData.planificacionPreventiva.medidas.map(m=>({factor:m.factorSimulado,text:m.medida})));
+ expect(await getMeasures()).toEqual([{factor:'fs',text:expected.fs},{factor:'ff',text:expected.ff}]);
+ await expect(plan.locator('[data-plan-sim]')).toHaveCount(0);
+ await items.nth(1).getByRole('textbox').fill('Formación adaptada por el técnico.');
+ await page.locator('#planPrevious').click();
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(2);
+ expect((await getMeasures())[1].text).toBe('Formación adaptada por el técnico.');
+ expect(await page.evaluate(()=>({ff:window.formData.ff_curso,fs:window.formData.fs_elevadores,baseFF:lastResult.ff,baseFS:lastResult.fs}))).toEqual({ff:false,fs:false,baseFF:2,baseFS:4});
+ await items.nth(0).getByRole('button',{name:'Eliminar medida'}).click();
+ await page.locator('#planPrevious').click();
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(1);
+ expect((await getMeasures())[0].text).toBe('Formación adaptada por el técnico.');
+ // Una sala distinta no hereda la simulación ni las medidas de A.
+ await page.evaluate(()=>{window.MAPOMultiRoom.syncCurrentRoom();window.MAPOResultScreens.openRoomSimulation(1);});
+ await page.locator('#simToPlan').click();
+ await expect(items).toHaveCount(0);
+});
+
 test('Pantallas de resultados, simulación, planificación e informe: encabezados únicos',async({page})=>{
  await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
  await page.locator('[data-study="hospitalizacion"]').click();
