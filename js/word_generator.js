@@ -200,6 +200,29 @@ function normalize(xml){
  });
 }
 
+
+/* Formato único para las fotografías de todos los apartados del informe. */
+const PHOTO_CELL_WIDTH=4400,PHOTO_MAX_WIDTH=2400000,PHOTO_MAX_HEIGHT=3200000;
+function photoParagraph(content){
+ return '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="left"/></w:pPr><w:r>'+content+'</w:r></w:p>';
+}
+function photoText(text,header=false){
+ const props='<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>'+(header?'<w:b/><w:color w:val="FFFFFF"/>':'')+'<w:sz w:val="22"/></w:rPr>';
+ return photoParagraph(props+String(text??'').split(/\r\n?|\n/).map(x=>'<w:t xml:space="preserve">'+xesc(x)+'</w:t>').join('<w:br/>'));
+}
+function photoCell(content,header=false){
+ return '<w:tc><w:tcPr><w:tcW w:w="'+PHOTO_CELL_WIDTH+'" w:type="dxa"/>'+(header?'<w:shd w:val="clear" w:color="auto" w:fill="194986"/>':'')+'<w:vAlign w:val="top"/></w:tcPr>'+content+'</w:tc>';
+}
+function photoRow(description,picture){
+ return '<w:tr><w:trPr><w:cantSplit/></w:trPr>'+photoCell(photoText(description))+photoCell(picture)+'</w:tr>';
+}
+function photoTable(rows){
+ const borders=['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="D0D0D0"/>').join('');
+ const margins=['top','left','bottom','right'].map(k=>'<w:'+k+' w:w="100" w:type="dxa"/>').join('');
+ const header='<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'+photoCell(photoText('Descripción',true),true)+photoCell(photoText('Fotografía',true),true)+'</w:tr>';
+ return '<w:tbl><w:tblPr><w:tblW w:w="'+(2*PHOTO_CELL_WIDTH)+'" w:type="dxa"/><w:tblBorders>'+borders+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar>'+margins+'</w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="'+PHOTO_CELL_WIDTH+'"/><w:gridCol w:w="'+PHOTO_CELL_WIDTH+'"/></w:tblGrid>'+header+rows+'</w:tbl>';
+}
+
 async function insertEquipmentPhotos(zip,xml,f){
  const entries=(f.informeDescriptivo?.equipos||[]).filter(e=>e&&(e.modelo||e.nombre||e.descripcion||e.imagen));
  if(!entries.length)return {xml,inserted:false};
@@ -215,13 +238,10 @@ async function insertEquipmentPhotos(zip,xml,f){
  let rid=1;while(rels.includes('Id="rId'+rid+'"'))rid++;
  let pid=1000;while(xml.includes('id="'+pid+'"'))pid++;
  const drawing=(rel,id,cx,cy)=>'<w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="Foto equipo '+id+'"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Equipo"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+rel+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>';
- const paragraph=content=>'<w:p><w:r>'+content+'</w:r></w:p>';
  const label=e=>[e.nombre,e.descripcion,e.marca,e.modelo].filter(Boolean).join(' · ');
- const cell=(content)=>'<w:tc><w:tcPr><w:tcW w:w="4400" w:type="dxa"/></w:tcPr>'+content+'</w:tc>';
- const headerCell=t=>'<w:tc><w:tcPr><w:tcW w:w="4400" w:type="dxa"/><w:shd w:fill="194986"/></w:tcPr><w:p><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>'+t+'</w:t></w:r></w:p></w:tc>';
- let rows='<w:tr>'+headerCell('Equipo / modelo')+headerCell('Fotografía')+'</w:tr>';
+ let rows='';
  for(let i=0;i<entries.length;i++){
-  const e=entries[i];let picture=paragraph('<w:t>Sin fotografía</w:t>');
+  const e=entries[i];let picture=photoText('Sin fotografía');
   const m=/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(e.imagen||'');
   if(m){
    const ext=m[1]==='jpg'?'jpeg':m[1];
@@ -232,13 +252,13 @@ async function insertEquipmentPhotos(zip,xml,f){
    zip.file('word/media/'+file,m[2].replace(/\s/g,''),{base64:true});
    rels=rels.replace('</Relationships>','<Relationship Id="'+rel+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+file+'"/></Relationships>');
    const dimensions=await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve([img.naturalWidth,img.naturalHeight]);img.onerror=()=>resolve([2400000,1750000]);img.src=e.imagen;});
-   const scale=Math.min(2400000/dimensions[0],1750000/dimensions[1]);
-   picture=paragraph(drawing(rel,pid++,Math.round(dimensions[0]*scale),Math.round(dimensions[1]*scale)));
+   const scale=Math.min(PHOTO_MAX_WIDTH/dimensions[0],PHOTO_MAX_HEIGHT/dimensions[1]);
+   picture=photoParagraph(drawing(rel,pid++,Math.round(dimensions[0]*scale),Math.round(dimensions[1]*scale)));
   }
-  rows+='<w:tr>'+cell(paragraph('<w:t xml:space="preserve">'+xesc(label(e)||'Equipo '+(i+1))+'</w:t>'))+cell(picture)+'</w:tr>';
+  rows+=photoRow(label(e)||'Equipo '+(i+1),picture);
  }
- const table='<w:tbl><w:tblPr><w:tblW w:w="8800" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="4400"/><w:gridCol w:w="4400"/></w:tblGrid>'+rows+'</w:tbl>';
- if(found)xml=xml.replace(found[0],table);
+ const table=photoTable(rows);
+ if(found)xml=xml.replace(found[0],()=>table);
  else xml=xml.slice(0,heading.index+heading[0].length)+table+xml.slice(heading.index+heading[0].length);
  zip.file(relsPath,rels);zip.file('[Content_Types].xml',ct);
  return {xml,inserted:true};
@@ -1669,10 +1689,10 @@ async function insertDescriptivePhotos(zip,xml,f){
    zip.file('word/media/'+filename,m[1].replace(/\s/g,''),{base64:true});
    rels=rels.replace('</Relationships>','<Relationship Id="'+rel+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+filename+'"/></Relationships>');
    const [w,h]=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([img.naturalWidth,img.naturalHeight]);img.onerror=()=>reject(Error('No se puede leer una fotografía de '+key));img.src=photo.imagen;});
-   const scale=Math.min(4800000/w,3200000/h);
-   block+='<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/></w:pPr><w:r>'+drawing(rel,id++,Math.round(w*scale),Math.round(h*scale))+'</w:r></w:p><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">'+xesc(photo.pie||'')+'</w:t></w:r></w:p>';
+   const scale=Math.min(PHOTO_MAX_WIDTH/w,PHOTO_MAX_HEIGHT/h);
+   block+=photoRow(photo.pie||'',photoParagraph(drawing(rel,id++,Math.round(w*scale),Math.round(h*scale))));
   }
-  xml=xml.replace(marker,block);
+  xml=xml.replace(marker,()=>photoTable(block));
  }
  if(!/Extension="jpeg"/i.test(ct))ct=ct.replace('</Types>','<Default Extension="jpeg" ContentType="image/jpeg"/></Types>');
  zip.file(relPath,rels);zip.file('[Content_Types].xml',ct);return xml;

@@ -438,6 +438,88 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
  expect(result.b).not.toContain('Foto válida instalaciones');
 });
 
+test('Word: todas las galerías con la misma tabla Descripción y Fotografía',async({page})=>{
+ test.setTimeout(120000);
+ await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',route=>route.fulfill({path:require.resolve('jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.waitForFunction(()=>window.MAPOWordGenerator&&window.JSZip);
+ const result=await page.evaluate(async()=>{
+  const tpl=await (await fetch('plantillas/MAPO_Hospitalizacion.docx')).arrayBuffer();
+  const image=(width,height)=>{const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d');c.fillStyle='#135f92';c.fillRect(0,0,width,height);return canvas.toDataURL('image/jpeg');};
+  const portrait=image(60,80),landscape=image(80,40);
+  const a={empresa:'Prueba',centroTrabajo:'Residencia de prueba',direccion:'Dirección de prueba',unidad:'Unidad A',camas:10,nc:2,pc:3,na:5,op:4,patientTypes:{autonomo:5,colaborador:3,noColaborador:2,encamado:0},informeDescriptivo:{
+   equipos:[{modelo:'Grúa modelo A',imagen:portrait},{modelo:'Equipo pendiente de foto',imagen:''}],
+   textosModelo:{
+    instalaciones:{fotos:[{imagen:portrait,pie:'Pasillo & puerta\nDetalle'},{imagen:landscape,pie:'Baño panorámico'},{imagen:'',pie:'Pie pendiente sin imagen'}]},
+    equipos:{fotos:[{imagen:landscape,pie:'Foto complementaria de equipo'}]},
+    menores:{fotos:[{imagen:portrait,pie:'Sábana deslizante'}]},
+    sillas:{fotos:[{imagen:landscape,pie:'Silla de ruedas'}]}
+   }
+  }};
+  const b={...a,unidad:'Unidad B',informeDescriptivo:{textosModelo:{instalaciones:{fotos:[{imagen:'',pie:'Sin imagen en B'}]}}}};
+  const r={mapo:1,fs:1,fa:1,fc:1,famb:1,ff:1,nivel:'Irrelevante',details:{pmb:0,pmwc:0,pmh:0,pmamb:0}};
+  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main',wp='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',drawing='http://schemas.openxmlformats.org/drawingml/2006/main',relationship='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  async function inspect(form,forms){
+   const blob=await window.MAPOWordGenerator.generate(tpl,{form,result:r},forms.length>1,forms);
+   const zip=await JSZip.loadAsync(blob),parser=new DOMParser();
+   const doc=parser.parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');
+   const rels=parser.parseFromString(await zip.file('word/_rels/document.xml.rels').async('string'),'application/xml');
+   if(doc.querySelector('parsererror')||rels.querySelector('parsererror'))throw Error('XML inválido');
+   const relMap=new Map(Array.from(rels.getElementsByTagNameNS('*','Relationship')).map(e=>[e.getAttribute('Id'),e.getAttribute('Target')]));
+   const direct=(node,name)=>Array.from(node?.children||[]).filter(e=>e.localName===name&&e.namespaceURI===ns);
+   const all=(node,name)=>Array.from(node.getElementsByTagNameNS(ns,name));
+   const text=node=>all(node,'t').map(e=>e.textContent).join('\n');
+   const tables=all(doc,'tbl').flatMap(table=>{
+    const rows=direct(table,'tr'),header=direct(rows[0],'tc');
+    if(header.map(text).join('|')!=='Descripción|Fotografía')return [];
+    return [{
+     headers:header.map(text),
+     colors:header.map(c=>[all(c,'shd')[0]?.getAttributeNS(ns,'fill'),all(c,'color')[0]?.getAttributeNS(ns,'val')]),
+     widths:all(table,'gridCol').map(el=>el.getAttributeNS(ns,'w')),
+     fixed:all(table,'tblLayout')[0]?.getAttributeNS(ns,'type'),
+     repeat:all(rows[0],'tblHeader').length===1,
+     rows:rows.slice(1).map(row=>{
+      const cells=direct(row,'tc'),left=cells[0],right=cells[1];
+      const extent=right.getElementsByTagNameNS(wp,'extent')[0],blip=right.getElementsByTagNameNS(drawing,'blip')[0];
+      const target=relMap.get(blip?.getAttributeNS(relationship,'embed'));
+      return {columns:cells.length,description:text(left),rightText:text(right),leftDrawings:all(left,'drawing').length,rightDrawings:all(right,'drawing').length,noSplit:all(row,'cantSplit').length===1,
+       align:cells.map(c=>all(c,'vAlign')[0]?.getAttributeNS(ns,'val')),
+       width:extent?Number(extent.getAttribute('cx')):null,height:extent?Number(extent.getAttribute('cy')):null,media:target?!!zip.file('word/'+target):false};
+     })
+    }];
+   });
+   return {tables,documentText:text(doc)};
+  }
+  return {single:await inspect(a,[a]),multiA:await inspect(a,[a,b]),multiB:await inspect(b,[a,b])};
+ });
+ const expected=['Pasillo & puerta\nDetalle','Baño panorámico','Grúa modelo A','Equipo pendiente de foto','Foto complementaria de equipo','Sábana deslizante','Silla de ruedas'];
+ for(const rendered of [result.single,result.multiA]){
+  expect(rendered.tables).toHaveLength(5);
+  for(const table of rendered.tables){
+   expect(table.headers).toEqual(['Descripción','Fotografía']);
+   expect(table.colors).toEqual([['194986','FFFFFF'],['194986','FFFFFF']]);
+   expect(table.widths).toEqual(['4400','4400']);
+   expect(table.fixed).toBe('fixed');expect(table.repeat).toBe(true);
+  }
+  const rows=rendered.tables.flatMap(t=>t.rows);
+  expect(rows.map(r=>r.description).sort()).toEqual([...expected].sort());
+  expect(rows.filter(r=>r.rightDrawings===1)).toHaveLength(6);
+  for(const row of rows){
+   expect(row.columns).toBe(2);expect(row.leftDrawings).toBe(0);
+   expect(row.align).toEqual(['top','top']);expect(row.noSplit).toBe(true);
+   if(row.description==='Equipo pendiente de foto'){expect(row.rightText).toBe('Sin fotografía');continue;}
+   expect(row.rightDrawings).toBe(1);expect(row.media).toBe(true);
+   expect(row.width).toBeGreaterThan(0);expect(row.height).toBeGreaterThan(0);
+   expect(row.width).toBeLessThanOrEqual(2400000);expect(row.height).toBeLessThanOrEqual(3200000);
+   expect(row.width/row.height).toBeCloseTo(['Pasillo & puerta\nDetalle','Grúa modelo A','Sábana deslizante'].includes(row.description)?0.75:2,4);
+  }
+  expect(rendered.documentText).not.toContain('Pie pendiente sin imagen');
+  expect(rendered.documentText).not.toContain('MAPOPHOTO_');
+ }
+ expect(result.multiB.tables).toHaveLength(0);
+ expect(result.multiB.documentText).not.toContain('Sin imagen en B');
+});
+
 test('Word: no abrir el selector ni descargar al fallar, guardar solo el DOCX completo',async({page})=>{
  test.setTimeout(120000);
  await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',route=>route.fulfill({path:require.resolve('jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
