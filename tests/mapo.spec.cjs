@@ -438,6 +438,84 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
  expect(result.b).not.toContain('Foto válida instalaciones');
 });
 
+test('Word: no abrir el selector ni descargar al fallar, guardar solo el DOCX completo',async({page})=>{
+ test.setTimeout(120000);
+ await page.route('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',route=>route.fulfill({path:require.resolve('jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+ await page.goto(process.env.MAPO_BASE_URL || 'https://clopez-spmas.github.io/mapo-analyzer/');
+ await page.waitForFunction(()=>window.MAPOTextTemplates&&window.MAPOWordGenerator&&window.JSZip);
+ await page.locator('[data-study="hospitalizacion"]').click();
+ await page.locator('[data-room-name="0"]').fill('Centro de prueba');
+ await page.locator('#roomSetupNext').click();
+ const downloads=[];page.on('download',d=>downloads.push(d.suggestedFilename()));
+ await page.evaluate(()=>{
+  Object.assign(formData,{empresa:'Prueba',centroTrabajo:'Residencia de prueba',direccion:'Dirección de prueba',camas:10,nc:2,pc:3,na:5,op:4,patientTypes:{autonomo:5,colaborador:3,noColaborador:2,encamado:0}});
+  lastResult={mapo:1.25,nivel:'Irrelevante',fs:1,fa:1,fc:1,famb:1,ff:1,details:{pmb:0,pmwc:0,pmh:0,pmamb:0}};
+  const room=window.MAPOMultiRoom.state.rooms[0];Object.assign(room.formData,formData);room.lastResult=lastResult;
+  window.wordSaveTest={pickers:0,writes:0,closes:0,valid:false,cancel:false};
+  window.showSaveFilePicker=async options=>{
+   const calls=window.wordSaveTest;calls.pickers++;calls.name=options.suggestedName;
+   if(calls.cancel){calls.cancel=false;throw new DOMException('Cancelado','AbortError');}
+   return {createWritable:async()=>({write:async blob=>{
+    calls.writes++;calls.bytes=blob.size;
+    const zip=await JSZip.loadAsync(blob);
+    const xml=await zip.file('word/document.xml').async('string');
+    calls.valid=xml.includes('Residencia de prueba')&&xml.includes('<w:');
+   },close:async()=>{calls.closes++;},abort:async()=>{}})};
+  };
+ });
+ await page.locator('[data-result-screen="word"]').click();
+ const button=page.locator('#mapoDownloadWord'),feedback=page.locator('#mapoWordFeedback');
+ const calls=()=>page.evaluate(()=>window.wordSaveTest);
+ await button.click();
+ await expect(feedback).toContainText('Corrija los datos pendientes');
+ await expect(page.getByRole('heading',{name:'Datos pendientes que impiden generar el informe'})).toBeVisible();
+ expect((await calls()).pickers).toBe(0);
+ expect(downloads).toEqual([]);
+ await expect(button).toHaveText('Generar Word');
+ // Rechazar avisos revisables tampoco debe abrir el selector ni descargar.
+ await page.evaluate(()=>{window.MAPOTextTemplates.validate=async()=>({errors:[],warnings:[{unit:0,key:'centro_unico',message:'Texto sin revisar'}]});});
+ await button.click();
+ await page.getByRole('dialog',{name:'Confirmación'}).getByRole('button',{name:'Cancelar'}).click();
+ await expect(feedback).toContainText('Generación cancelada');
+ expect((await calls()).pickers).toBe(0);
+ expect(downloads).toEqual([]);
+ // Fallo posterior a la validación (plantilla inaccesible).
+ await page.evaluate(()=>{window.MAPOTextTemplates.validate=async()=>({errors:[],warnings:[]});});
+ const template='**/plantillas/MAPO_Hospitalizacion.docx';
+ await page.route(template,route=>route.fulfill({status:503,body:'No disponible'}));
+ await button.click();
+ await expect(feedback).toContainText('No se pudo generar el informe');
+ expect((await calls()).pickers).toBe(0);
+ expect(downloads).toEqual([]);
+ await page.unroute(template);
+ // Validación y generación correctas: la preparación no crea archivos.
+ await button.click();
+ await expect(feedback).toContainText('Informe Word preparado',{timeout:30000});
+ await expect(button).toHaveText('Elegir ubicación y guardar Word');
+ expect((await calls()).pickers).toBe(0);
+ expect(downloads).toEqual([]);
+ await page.evaluate(()=>{window.wordSaveTest.cancel=true;});
+ await button.click();
+ await expect(feedback).toContainText('Guardado cancelado');
+ expect((await calls()).writes).toBe(0);
+ await expect(button).toHaveText('Elegir ubicación y guardar Word');
+ await page.locator('#mapoWordFilename').fill('Informe de prueba.docx');
+ await button.click();
+ await expect(feedback).toContainText('Informe Word guardado');
+ expect(await calls()).toMatchObject({pickers:2,writes:1,closes:1,valid:true,name:'Informe de prueba.docx'});
+ expect((await calls()).bytes).toBeGreaterThan(0);
+ // En navegadores sin selector nativo, los errores no provocan descargas y el éxito sí.
+ await page.evaluate(()=>{window.showSaveFilePicker=undefined;window.MAPOTextTemplates.validate=async()=>({errors:[{unit:0,key:'centro_unico',message:'Dato pendiente'}],warnings:[]});});
+ await button.click();
+ await expect(feedback).toContainText('Corrija los datos pendientes');
+ expect(downloads).toEqual([]);
+ await page.evaluate(()=>{window.MAPOTextTemplates.validate=async()=>({errors:[],warnings:[]});});
+ const download=page.waitForEvent('download');
+ await button.click();
+ expect((await download).suggestedFilename()).toBe('Informe de prueba.docx');
+ await expect(feedback).toContainText('Documento descargado');
+});
+ 
 test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intacto',async({page},info)=>{
  test.setTimeout(120000);
  page.setDefaultTimeout(7000);

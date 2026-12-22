@@ -1915,12 +1915,14 @@ function showDescriptiveReview(host,review){
   }
  }
 }
+let resetPreparedWord=()=>{};
 function createControls(){
  const host=document.getElementById('wordReportPanel');
- if(!host||document.getElementById('mapoGenerateWord'))return;
+ if(!host)return;
+ if(document.getElementById('mapoGenerateWord')){resetPreparedWord();return;}
  const wrap=document.createElement('div');
  wrap.className='registry-card';wrap.id='mapoGenerateWord';
- wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><p class="small">Se guardará como documento .docx. Si su navegador permite elegir carpeta, se abrirá el selector de archivos; en otros navegadores se descargará con el nombre indicado en la carpeta de descargas configurada.</p><div class="actions"><button type="button" id="mapoDownloadWord">Elegir ubicación y guardar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
+ wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><p class="small">Primero se comprueban los datos y se genera el documento. Si su navegador permite elegir carpeta, podrá seleccionar la ubicación una vez preparado; en otros navegadores se descargará automáticamente.</p><div class="actions"><button type="button" id="mapoDownloadWord">Generar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
  host.appendChild(wrap);
  const reviewPanel=document.createElement('div');reviewPanel.id='mapoDescriptiveReview';wrap.append(reviewPanel);
  const input=wrap.querySelector('#mapoWordFilename');
@@ -1931,40 +1933,59 @@ function createControls(){
  input.value=defaultName();
  input.dataset.defaultName=input.value;
  refreshFilename();
- wrap.querySelector('#mapoDownloadWord').onclick=async()=>{
-  const output=wrap.querySelector('#mapoWordFeedback'),button=wrap.querySelector('#mapoDownloadWord');
-  reviewPanel.replaceChildren();button.disabled=true;output.style.whiteSpace='pre-wrap';output.textContent='Preparando documento...';
+ const output=wrap.querySelector('#mapoWordFeedback'),button=wrap.querySelector('#mapoDownloadWord');
+ let readyBlob=null,epoch=0;
+ const setReady=blob=>{readyBlob=blob;button.textContent=blob?'Elegir ubicación y guardar Word':'Generar Word';};
+ resetPreparedWord=()=>{epoch++;setReady(null);button.disabled=false;output.textContent='';reviewPanel.replaceChildren();};
+ button.onclick=async()=>{
+  const run=epoch,saving=readyBlob!==null;
+  const current=()=>run===epoch&&!host.hidden;
+  button.disabled=true;output.style.whiteSpace='pre-wrap';
+  output.textContent=saving?'Guardando documento...':'Comprobando datos del informe...';
   try{
    let name=String(input.value||'').trim().replace(/[\\/:*?"<>|]/g,'_');
    if(!name)throw Error('Introduzca un nombre para el informe.');
    if(!/\.docx$/i.test(name))name+='.docx';
-   let handle=null;
-   if(typeof window.showSaveFilePicker==='function'){
+   // La selección de un archivo nuevo puede crearlo inmediatamente. No invocarla
+   // hasta tener el DOCX completo en memoria; este segundo clic conserva la activación del usuario.
+   if(saving){
+    const blob=readyBlob;
+    let handle=null;
     try{
-     handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Documento de Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]});
-    }catch(e){if(e?.name==='AbortError'){output.textContent='Guardado cancelado.';return;}throw e;}
+     if(typeof window.showSaveFilePicker==='function')handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Documento de Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]});
+    }catch(e){if(e?.name==='AbortError'){if(current())output.textContent='Guardado cancelado. El informe está preparado; puede intentar guardarlo de nuevo.';return;}throw e;}
+    if(handle){
+     let writable=null;
+     try{writable=await handle.createWritable();await writable.write(blob);await writable.close();}
+     catch(e){if(writable){try{await writable.abort();}catch{}}throw e;}
+    }else downloadBlob(blob,name);
+    if(current()){setReady(null);output.textContent=handle?'Informe Word guardado en la ubicación seleccionada.':'Documento descargado como '+name+'.';}
+    return;
    }
-   if(window.MAPOTextTemplates){
-    const mr=window.MAPOMultiRoom;mr?.syncCurrentRoom?.();
-    const forms=mr?.state?.rooms?.length?mr.state.rooms.map(room=>({...room.formData,unidad:room.name||room.formData?.unidad})):[reportData().form];
-    const review=await window.MAPOTextTemplates.validate(forms);
-    showDescriptiveReview(reviewPanel,review);
-    if(review.errors.length)throw Error('Corrija los datos pendientes indicados debajo.');
-    if(review.warnings.length&&!await window.MAPODialog.confirm('Hay textos descriptivos sin revisar:\n'+review.warnings.map(x=>x.message).join('\n')+'\n\n¿Desea generar el informe de todas formas?')){output.textContent='Generación cancelada. Revise los apartados indicados.';return;}
-   }
+   reviewPanel.replaceChildren();
+   if(!window.MAPOTextTemplates)throw Error('No se ha cargado el módulo de validación del informe.');
+   const mr=window.MAPOMultiRoom;mr?.syncCurrentRoom?.();
+   const forms=mr?.state?.rooms?.length?mr.state.rooms.map(room=>({...room.formData,unidad:room.name||room.formData?.unidad})):[reportData().form];
+   const review=await window.MAPOTextTemplates.validate(forms);
+   if(!current())return;
+   showDescriptiveReview(reviewPanel,review);
+   if(review.errors.length)throw Error('Corrija los datos pendientes indicados debajo.');
+   if(review.warnings.length&&!await window.MAPODialog.confirm('Hay textos descriptivos sin revisar:\n'+review.warnings.map(x=>x.message).join('\n')+'\n\n¿Desea generar el informe de todas formas?')){if(current())output.textContent='Generación cancelada. Revise los apartados indicados.';return;}
+   if(!current())return;
+   output.textContent='Preparando documento...';
    const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});
    if(!response.ok)throw Error('La plantilla oficial no está disponible en la carpeta plantillas/ del programa.');
    const blob=await generateStudy(await response.arrayBuffer());
-   if(handle){
-    const writable=await handle.createWritable();
-    await writable.write(blob);await writable.close();
-    output.textContent='Informe Word guardado en la ubicación seleccionada.';
+   if(!current())return;
+   if(!(blob instanceof Blob)||blob.size===0)throw Error('El documento generado está vacío.');
+   if(typeof window.showSaveFilePicker==='function'){
+    setReady(blob);output.textContent='Informe Word preparado. Pulse «Elegir ubicación y guardar Word» para guardarlo.';
    }else{
     downloadBlob(blob,name);
     output.textContent='Documento descargado como '+name+'. Si desea seleccionar la carpeta, active «Preguntar dónde guardar cada archivo» en los ajustes del navegador.';
    }
-  }catch(e){output.textContent='No se pudo generar el informe: '+e.message;}
-  finally{button.disabled=false;}
+  }catch(e){if(current()){if(!saving)setReady(null);output.textContent=(saving?'No se pudo guardar el informe: ':'No se pudo generar el informe: ')+e.message;}}
+  finally{if(run===epoch)button.disabled=false;}
  };
 }
 
