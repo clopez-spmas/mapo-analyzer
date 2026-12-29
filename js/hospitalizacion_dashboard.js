@@ -8,7 +8,7 @@
     'Identificación de la unidad':'Datos de empresa, centro, unidad y visita.',
     'Descripción — Factores organizativos':'Descripción del centro, organización del trabajo y residentes.',
     'Descripción — Frecuencia':'Rutinas por turno.',
-    'Descripción — Formación':'Información descriptiva de formación.',
+    'Formación e información':'Descripción, formación, información y entrenamiento.',
     'Descripción — Equipos de ayuda disponibles':'Fotografías y datos de equipos de elevación.',
     'Descripción — Ayudas menores disponibles':'Registro de ayudas menores, presencia y unidades.',
     'Descripción — Instalaciones':'Descripción de baños, habitaciones e instalaciones.',
@@ -36,6 +36,7 @@
   }
   function status(i){
     const step=MAPO_STUDIES?.[selectedStudy]?.steps?.[i];if(!step)return 'Pendiente';
+    if(step.questionGroup==='ff'&&HOSPITALIZACION_QUESTIONS.ff.some(q=>formData[q.id]!==undefined&&formData[q.id]!==''))return 'En curso';
     if(step.custom==='reportDescription'){if(window.MAPOTextTemplates){const key=step.reportKey==='organizacion'?((window.MAPOMultiRoom?.state?.rooms?.length||1)>1?'unidad':'centro_unico'):step.reportKey,r=formData.informeDescriptivo?.textosModelo?.[key]||((key==='centro_unico'&&window.MAPOTextTemplates.recordFor(formData,key).texto)?true:null);return r?'En curso':'Pendiente';}return formData.informeDescriptivo?.[step.reportKey]?'Completado':'Pendiente';}
     if(step.combinedFactor&&HOSPITALIZACION_QUESTIONS[step.combinedFactor].some(q=>formData[q.id]!==undefined&&formData[q.id]!==''))return 'En curso';
     if(step.custom==='reportMinorAids')return Object.keys(formData.informeDescriptivo?.ayudasMenores||{}).length?'En curso':'Pendiente';
