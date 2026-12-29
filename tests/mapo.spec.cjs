@@ -112,7 +112,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
      if(id==='colaborador')await box.getByRole('button',{name:'Cerrar ayuda'}).click();else await page.keyboard.press('Escape');
      await expect(box).toBeHidden();expect(await cardLayout()).toEqual(original);
     }
-    for(const [triggerId,boxId] of [['[data-patient-general]','patientGeneralHelp'],['[data-patient-help="autonomo"]','patientHelp_autonomo'],['[data-patient-help="encamado"]','patientHelp_encamado']]){
+    for(const [triggerId,boxId] of [['[data-patient-general]','patientGeneralHelp'],['[data-patient-help="autonomo"]','patientHelp_autonomo']]){
      const box=page.locator('#'+boxId);
      await page.locator(triggerId).click();await expect(box).toBeVisible();
      expect(await cardLayout()).toEqual(original);
@@ -265,11 +265,11 @@ test('Perfiles de pacientes: selección múltiple y persistencia',async({page},i
  const otherField=profile.getByRole('textbox');
  const otherBox=await otherLabel.boundingBox(),textBox=await otherField.boundingBox();
  expect(textBox.x).toBeGreaterThan(otherBox.x);expect(Math.abs((textBox.y+textBox.height/2)-(otherBox.y+otherBox.height/2))).toBeLessThan(3);
- const bed=page.locator('.patient-card').filter({has:page.getByRole('heading',{name:'Encamado',exact:true})});
- const a=await bed.boundingBox(),b=await profile.boundingBox();
+ const nc=page.locator('.patient-card').filter({has:page.getByRole('heading',{name:'No colaborador',exact:true})});
+ await expect(page.locator('[data-patient="encamado"]')).toHaveCount(0);
+ const a=await nc.boundingBox(),b=await profile.boundingBox();
  expect(Math.abs(a.y-b.y)).toBeLessThan(2);expect(b.x).toBeGreaterThan(a.x);
- await page.locator('[data-patient="noColaborador"]').fill('3');
- await page.locator('[data-patient="encamado"]').fill('2');
+ await page.locator('[data-patient="noColaborador"]').fill('5');
  await page.locator('[data-patient="colaborador"]').fill('4');
  await profile.getByRole('checkbox',{name:'Residente con hemiplejia.'}).check();
  await profile.getByRole('checkbox',{name:'Residente con obesidad.'}).check();
