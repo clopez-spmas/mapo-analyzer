@@ -41,7 +41,7 @@ function minorRow(id,label,entry,extra=false){
 }
 function renderMinorAids(d){
  const aids=d.ayudasMenores||{},extras=d.ayudasMenoresAdicionales||[];
- return '<section class="registry-card" data-minor-inspection style="margin-top:24px"><h3>Ficha de inspección de ayudas menores</h3><p>Registre la presencia y el número de unidades.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Ayuda</th><th>Presencia</th><th>Número</th></tr></thead><tbody>'+
+ return '<section class="registry-card" data-minor-inspection style="margin-top:24px"><h3>Ficha de inspección de ayudas menores</h3><p>Registra la presencia y el número de unidades.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Ayuda</th><th>Presencia</th><th>Número</th></tr></thead><tbody>'+
  minorAidTypes.map(([id,label])=>minorRow(id,label,aids[id]||{})).join('')+
  extras.map((entry,i)=>minorRow('extra_'+i,entry.descripcion||'Otra ayuda',entry,true)).join('')+
  '</tbody></table></div><button type="button" class="secondary" id="addMinorAid">+ Añadir otra ayuda</button></section>';
@@ -134,7 +134,7 @@ function renderEquipment(){
  showScreenNumber();
  const d=ensure();consolidateMajorEquipmentPhotos(d);
  $('formContainer').innerHTML='<div class="step-title-row"><h3>Equipos de ayuda mayores</h3>'+helpMarkup('equipos')+'</div>'+note+
- '<p>Registre cada equipo en la tabla de dos columnas. Incluya la imagen y la marca/modelo de cada equipo. Puede seleccionar un archivo o arrastrar una fotografía al recuadro.</p>'+
+ '<p>Registra cada equipo en la tabla de dos columnas. Incluye la imagen y la marca/modelo de cada equipo. Puedes seleccionar un archivo o arrastrar una fotografía al recuadro.</p>'+
  '<div class="mapo-photo-grid" data-photo-kind="equipos-registro"><div class="mapo-photo-head"><span>Imagen</span><span>Marca / modelo</span></div>'+
  (!d.equipos.length?'<div class="mapo-photo-row" data-photo-empty><div class="mapo-photo-cell"><button type="button" class="secondary mapo-photo-drop" data-start-equipment data-image-drop="new" data-photo-image>Seleccionar o arrastrar imagen</button></div><div class="mapo-photo-cell"><button type="button" class="secondary mapo-photo-drop" data-start-equipment data-photo-caption>+ Introducir marca / modelo</button></div></div>':'')+
  d.equipos.map((eq,i)=>'<div class="mapo-photo-row" data-photo-row><div class="mapo-photo-cell">'+
@@ -154,7 +154,7 @@ function renderEquipment(){
   const out=$('equipoImageMessage');
   if(!file)return;
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)){out.textContent='Formato no admitido. Use JPG, PNG o WebP.';if(input)input.value='';return;}
-  if(file.size>25*1024*1024){out.textContent='La imagen supera 25 MB. Seleccione una imagen menor.';if(input)input.value='';return;}
+  if(file.size>25*1024*1024){out.textContent='La imagen supera 25 MB. Selecciona una imagen menor.';if(input)input.value='';return;}
   read();
   if(i==='new'){d.equipos.push({modelo:'',imagen:''});i=d.equipos.length-1;}
   const target=d.equipos[i];if(!target)return;
