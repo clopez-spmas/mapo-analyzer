@@ -1838,7 +1838,14 @@ function dynamicData(f,r,sim){
  a.banos_higiene=registry(f.bathTypes,[['space','espacio',2],['door','puerta',1],['obstacles','obstaculos',1]],e=>({apertura:dynamicYes(e.doorInward),ducha:dynamicYes(e.shower),banera:dynamicYes(e.fixedBathtub)}));
  a.banos_wc=registry(f.wcTypes,[['space','espacio',2],['height','altura',1],['bar','barra',1],['door','puerta',1],['lateral','lateral',1]],e=>({apertura:dynamicYes(e.doorInward)}));
  a.habitaciones=registry(f.roomTypes,[['between','entre',2],['foot','pies',2],['bedSection','seccion',1],['underbed','bajo',2],['chairHeight','sillon',.5]],e=>({obstaculos:dynamicYes(e.observations),altura_fija:dynamicYes(e.bedHeight),barras:dynamicYes(e.sideRails),puerta:dynamicYes(e.doorWidth),sin_ruedas:dynamicYes(e.noWheels)}));
- for(const k of ['sillas','banos_higiene','banos_wc','habitaciones']){a[k+'_total']=dynamicSum(a[k],'unidades');a[k+'_puntuacion_total']=dynamicSum(a[k],'ponderada');}
+ // Identificadores y leyendas por unidad, en el mismo orden que las fichas.
+ const typeLetter=index=>{let n=index+1,out='';while(n>0){n--;out=String.fromCharCode(65+n%26)+out;n=Math.floor(n/26);}return out;};
+ for(const k of ['sillas','banos_higiene','banos_wc','habitaciones']){
+  a[k].forEach((item,index)=>{item.letra_tipo=typeLetter(index);});
+  a['lista_tipos_'+k]=a[k].map(item=>'Tipo '+item.letra_tipo+': '+String(item.descripcion??'').trim()).join('\n');
+  a['hay_tipos_'+k]=a[k].length?[{}]:[];
+  a[k+'_total']=dynamicSum(a[k],'unidades');a[k+'_puntuacion_total']=dynamicSum(a[k],'ponderada');
+ }
  // Los factores, medias y el índice proceden exclusivamente del resultado calculado.
  if(details.tsr!=null&&a.sillas_total!==Number(details.tsr))throw Error('No coincide el total de sillas del informe con el cálculo.');
  if(details.wheelchairPoints!=null&&a.sillas_puntuacion_total!==Number(details.wheelchairPoints))throw Error('No coincide la puntuación de sillas con el cálculo.');
