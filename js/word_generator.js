@@ -1846,6 +1846,43 @@ function dynamicData(f,r,sim){
   a['hay_tipos_'+k]=a[k].length?[{}]:[];
   a[k+'_total']=dynamicSum(a[k],'unidades');a[k+'_puntuacion_total']=dynamicSum(a[k],'ponderada');
  }
+ // Modelos matriciales de la plantilla original. Cada bloque repite la tabla
+ // que contiene sus marcadores, nunca crea una tabla ni depende de sus filas.
+ // Las letras de los marcadores identifican posiciones de columna reutilizables;
+ // la letra impresa es correlativa entre bloques, no está ligada a la posición.
+ const matrixModels=[
+  ['sillas',7,['frenos','brazos','respaldo','anchura','reposapies','mantenimiento'],'pmsr','Total de sillas (TSR)'],
+  ['banos_higiene',6,['espacio','puerta','obstaculos','apertura','ducha','banera'],'pmb','Total de baños'],
+  ['banos_wc',6,['espacio','altura','barra','puerta','lateral','apertura'],'pmwc','Total de baños'],
+  ['habitaciones',6,['entre','pies','seccion','bajo','sillon','obstaculos','altura_fija','barras','puerta','sin_ruedas'],'pmh','Total de habitaciones']
+ ];
+ const matrixDecimal=v=>v==null||v===''?'':Number(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const hygieneLabels=['¿Camilla para la ducha?','¿Bañera ergonómica (baño asistido) adecuada?','¿Ducha ergonómica (ducha asistida) adecuada?','¿Elevador para bañera fija?'];
+ for(const [key,capacity,criteria,mean,totalLabel] of matrixModels){
+  const items=a[key],pages=Math.max(1,Math.ceil(items.length/capacity));
+  a['paginas_'+key]=Array.from({length:pages},(_,i)=>{
+   const part=items.slice(i*capacity,(i+1)*capacity),last=i===pages-1;
+   const page={pagina_final:last?[{}]:[],pagina_continuacion:i?[{}]:[],
+    rotulo_total:last?totalLabel:'',rotulo_puntuacion:last?'Puntuación total':'',
+    [key+'_total']:last?(key==='sillas'?a[key+'_total']:matrixDecimal(a[key+'_total'])):'',[key+'_puntuacion_total']:last?(key==='sillas'?a[key+'_puntuacion_total']:matrixDecimal(a[key+'_puntuacion_total'])):'',
+    [mean]:last?matrixDecimal(a[mean]):'',
+    ['lista_tipos_'+key]:part.map(item=>'Tipo '+item.letra_tipo+': '+String(item.descripcion??'').trim()).join('\n'),
+    ['hay_tipos_'+key]:part.length?[{}]:[]};
+   for(let j=0;j<capacity;j++){
+    const item=part[j],prefix=String.fromCharCode(97+j)+'_';
+    for(const field of ['letra_tipo','descripcion',...criteria,'unidades','ponderada'])page[prefix+field]=item?.[field]??'';
+    // El modelo original muestra puntuación por unidad de cada tipo en la
+    // columna y la suma ponderada en el total general.
+    page[prefix+'puntuacion']=item?matrixDecimal(Number(item.ponderada)/Number(item.unidades)):'';
+   }
+   if(key==='banos_higiene'){
+    page.ayudas_higiene=last?a.ayudas_higiene.map((item,j)=>({...item,descripcion:hygieneLabels[j]||('Otros: '+item.descripcion)})):[];
+    const answers=a.ayudas_higiene.map(item=>item.presencia);
+    page.hay_ayudas_higiene_respuesta=answers.some(x=>/^s[ií]$/i.test(String(x)))?'Sí':answers.some(x=>/^no$/i.test(String(x)))?'No':'';
+   }
+   return page;
+  });
+ }
  // Los factores, medias y el índice proceden exclusivamente del resultado calculado.
  if(details.tsr!=null&&a.sillas_total!==Number(details.tsr))throw Error('No coincide el total de sillas del informe con el cálculo.');
  if(details.wheelchairPoints!=null&&a.sillas_puntuacion_total!==Number(details.wheelchairPoints))throw Error('No coincide la puntuación de sillas con el cálculo.');
