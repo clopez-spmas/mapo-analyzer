@@ -901,11 +901,12 @@ for(const units of [1,2]){
      expect(headings.filter(s=>normalize(s)===normalize(title)).length,name+' / '+title).toBe(1);
     }
     if(await host.locator('.bath-screen-header').count()){
-     await expect(host.locator('.bath-registry-context')).not.toContainText('Tipo de registro:');
+     await expect(host.locator('.bath-registry-context')).toHaveCount(0);
      await expect(host.locator('.bath-screen-header h3')).toHaveCount(1);
      await expect(host.locator('[data-bath-sub]')).toHaveCount(2);
      await expect(page.locator('#studyDescription')).toContainText('Paso 11 de 14');
      await host.locator('[data-bath-sub="1"]').click();
+     await expect(host.locator('.bath-registry-context')).toHaveCount(0);
      await expect(page.locator('#studyDescription')).toContainText('Paso 11 de 14');
     }
     if(name.includes('Descripción del centro')){
