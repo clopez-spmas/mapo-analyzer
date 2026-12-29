@@ -521,3 +521,9 @@
 
 /* Sillas personalizadas: descripción y número de unidades a la misma altura. */
 #formContainer .wheelchair-table tr[data-custom="true"] td:nth-child(-n+2){vertical-align:top!important;}
+
+/* Habitaciones: mismo acabado de las preguntas que en los baños. */
+#formContainer .room-question-grid>div{padding:12px;border:1px solid #e1e8ef;border-radius:8px;background:#f9fbfd;min-width:0;}
+#formContainer .room-question-grid .choice-row{margin-top:9px;display:flex;align-items:center;gap:18px;}
+#formContainer .room-question-grid .choice{display:inline-flex;align-items:center;gap:6px;margin:0;}
+#formContainer .room-question-grid input[type=radio]{margin:0;}
