@@ -937,10 +937,24 @@ function fillTemplateTables(xml,f,r){
  const bool=v=>v===true?'Sí':v===false?'No':'';
  const num=v=>v==null?'':Number(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
  const integer=v=>v==null?'':Number(v).toLocaleString('es-ES',{maximumFractionDigits:0});
- const entries=Object.values(f.mobilizations?.entries||{});
- const sum=(type,shift)=>entries.reduce((n,e)=>n+Number(e[type]?.[shift]||0),0);
- const totals=type=>[0,1,2].map(shift=>sum(type,shift));
  const types=['manualTotal','manualPartial','aidedTotal','aidedPartial'];
+ const shifts=[0,1,2];
+ const source=f.mobilizations?.entries||{};
+ // El motor prioriza las entradas actuales con datos; los estudios antiguos pueden usar tasks por turno.
+ const hasCurrent=Object.values(source).some(e=>types.reduce((n,k)=>n+(Array.isArray(e?.[k])?e[k].reduce((a,v)=>a+Number(v||0),0):Number(e?.[k]||0)),0)>0);
+ const legacyKeys=['tm','pm','ta','pa'];
+ const mobEntries=!hasCurrent&&f.tasks&&Object.keys(f.tasks).length
+  ?Object.fromEntries(Object.entries(f.tasks).map(([id,e])=>[id,Object.fromEntries(types.map((k,i)=>[k,shifts.map(shift=>Number(e?.[shift]?.[legacyKeys[i]]||0))]))]))
+  :source;
+ // Comprobar que la distribución por turno conserva exactamente los datos utilizados por el motor.
+ const canonical=window.MAPOCalculationEngine?.taskEntries(f);
+ if(canonical)for(const id of new Set([...Object.keys(canonical),...Object.keys(mobEntries)]))for(const k of types){
+  const reported=shifts.reduce((n,shift)=>n+Number(mobEntries[id]?.[k]?.[shift]||0),0);
+  if(reported!==Number(canonical[id]?.[k]||0))throw Error('No coinciden los datos de movilización por turno ('+id+', '+k+'). Revise el estudio antes de generar el Word.');
+ }
+ const entries=Object.values(mobEntries);
+ const sum=(type,shift)=>entries.reduce((n,e)=>n+Number(e?.[type]?.[shift]||0),0);
+ const totals=type=>shifts.map(shift=>sum(type,shift));
  const pct=(n,den)=>den?num(n/den*100)+' %':'No procede';
  const ttot=types.map(type=>totals(type).reduce((a,b)=>a+b,0));
  const descriptions={
@@ -1020,14 +1034,29 @@ function fillTemplateTables(xml,f,r){
  const assisted=[...manual,'wheelchair_armchair','armchair_wheelchair'];
  const fillMob=(ti,start,taskNames,offsets,keys)=>{
   taskNames.forEach((k,i)=>{
-   const e=f.mobilizations?.entries?.[k]||{};
+   const e=mobEntries[k]||{};
    keys.forEach((key,j)=>[0,1,2].forEach((shift)=>set(ti,start+i,offsets[j*3+shift],integer(e[key]?.[shift]??0))));
   });
  };
  fillMob(7,4,manual,[1,2,3,4,5,6],['manualTotal','manualPartial']);
  fillMob(8,3,assisted,[1,2,3,4,5,6],['aidedTotal','aidedPartial']);
  // Todas las tareas del estudio, incluidas las personalizadas, antes del total.
- const customs=(f.mobilizations?.custom||[]).filter(c=>c.name?.trim());
+ const customList=Array.isArray(f.mobilizations?.custom)?[...f.mobilizations.custom]:[];
+ const historic=window.recoverRetiredMobilizations?.({entries:mobEntries,custom:customList})?.custom||customList;
+ const taskNames=new Map([
+  ...Object.entries(descriptions),
+  ...(typeof MAPO_TASKS!=='undefined'?MAPO_TASKS:[]).map(x=>[x.id,x.label]),
+  ...(typeof EXTRA_MAPO_TASKS!=='undefined'?EXTRA_MAPO_TASKS:[]).map(x=>[x.id,x.label]),
+  ...(window.HOSPITALIZATION_MOBILIZATIONS||[]).map(x=>[x.id,x.name]),
+  ...historic.filter(c=>String(c.name||'').trim()).map(c=>[c.id,String(c.name).trim()])
+ ]);
+ // Las dos últimas filas fijas de la tabla asistida deben identificar la transferencia real.
+ for(const id of ['wheelchair_armchair','armchair_wheelchair']){
+  const tc=cells(rows(8)[3+assisted.indexOf(id)])[0],ts=all(tc,'t');
+  if(!ts.length)throw Error('Falta el rótulo de la movilización '+id);
+  ts[0].textContent=taskNames.get(id)||descriptions[id];
+  ts.slice(1).forEach(t=>t.textContent='');
+ }
  const tableTasks={
   7:{keys:['manualTotal','manualPartial'],standard:manual},
   8:{keys:['aidedTotal','aidedPartial'],standard:assisted}
@@ -1040,16 +1069,18 @@ function fillTemplateTables(xml,f,r){
   const idx=rr.indexOf(totalRow);
   const sample=rr.slice(0,idx).reverse().find(row=>/^Otros\s*:/i.test(text(cells(row)[0]||row)))||rr[idx-1];
   if(!sample||cells(sample).length<7)throw Error('No existe fila base de tareas en '+ti);
-  const related=customs.filter(c=>keys.includes(c.category)||(c.category==null&&keys.some(k=>(f.mobilizations?.entries?.[c.id]?.[k]||[]).some(v=>Number(v)>0))));
+  // Las filas fijas ya contienen sus datos. Añadir cualquier otra entrada con datos en esta tabla,
+  // incluidas las complementarias, las históricas y las personalizadas, sin usar la categoría antigua como filtro.
+  const related=Object.entries(mobEntries).filter(([id,e])=>!standard.includes(id)&&keys.some(k=>shifts.some(shift=>Number(e?.[k]?.[shift]||0)!==0)));
   // Unificar una misma movilización registrada en distintos turnos,
   // respetando las seis columnas y sin cambiar los totales originales.
   const grouped=new Map();
-  for(const c of related){
-   const label=String(c.name||'').trim();
+  for(const [id,entry] of related){
+   const label=taskNames.get(id)||'Movilización registrada ('+id+')';
    const normalized=label.normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('es');
    if(!grouped.has(normalized))grouped.set(normalized,{name:label,values:Object.fromEntries(keys.map(k=>[k,[0,0,0]]))});
-   const item=grouped.get(normalized),entry=f.mobilizations?.entries?.[c.id]||{};
-   for(const kind of keys)for(let shift=0;shift<3;shift++)item.values[kind][shift]+=Number(entry[kind]?.[shift]||0);
+   const item=grouped.get(normalized);
+   for(const kind of keys)for(const shift of shifts)item.values[kind][shift]+=Number(entry?.[kind]?.[shift]||0);
   }
   for(const item of grouped.values()){
    const clone=sample.cloneNode(true);
@@ -1057,9 +1088,9 @@ function fillTemplateTables(xml,f,r){
    keys.forEach((kind,j)=>[0,1,2].forEach(shift=>write(cells(clone)[1+j*3+shift],integer(item.values[kind][shift]))));
    totalRow.parentNode.insertBefore(clone,totalRow);
   }
-  // Sumar las mismas tareas que se muestran, sin incluir categorías no representadas.
-  const ids=[...standard,...related.map(c=>c.id)];
-  const sums=keys.map(kind=>[0,1,2].map(shift=>ids.reduce((n,id)=>n+Number(f.mobilizations?.entries?.[id]?.[kind]?.[shift]||0),0)));
+  // Sumar las filas fijas y las filas adicionales impresas, comprobando la coincidencia con el estudio.
+  const sums=keys.map(kind=>shifts.map(shift=>standard.reduce((n,id)=>n+Number(mobEntries[id]?.[kind]?.[shift]||0),0)+Array.from(grouped.values()).reduce((n,item)=>n+item.values[kind][shift],0)));
+  if(sums.some((values,j)=>values.some((v,shift)=>v!==sum(keys[j],shift))))throw Error('Los totales de movilización del Word no coinciden con el estudio.');
   tableSums[ti]=sums;
   const cs=cells(totalRow);
   if(cs.length!==7)throw Error('La fila Total por turno debe tener seis celdas de resultados en '+ti);

@@ -397,6 +397,11 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
   const base={empresa:'Prueba',centroTrabajo:'Residencia de prueba',direccion:'Dirección de prueba',camas:10,nc:2,pc:3,na:5,op:4,patientTypes:{autonomo:5,colaborador:3,noColaborador:2,encamado:0}};
   const a={...base,unidad:'Unidad A',auxEnfermeria:14,auxGeriatria:0,workerSchedule:{full:[{start:'07:00',end:'15:00',people:14}],partial:[]},patientProfiles:{selected:['hemiplejia','demencia','otros'],other:'Parkinson & otras condiciones <prueba>'}};
   const b={...base,unidad:'Unidad B',workerSchedule:{full:[],partial:[{start:'09:00',end:'13:00',people:2}]},patientProfiles:{selected:['fracturas'],other:'No debe aparecer'}};
+  const kinds=['manualTotal','manualPartial','aidedTotal','aidedPartial'];
+  const values=n=>Object.fromEntries(kinds.map((k,j)=>[k,[n+j,n+j+1,n+j+2]]));
+  a.mobilizations={entries:Object.fromEntries(window.HOSPITALIZATION_MOBILIZATIONS.map((x,i)=>[x.id,values(i+1)])),custom:[{id:'custom_legacy',name:'Transferencia adicional',category:'aidedTotal'},{id:'custom_same',name:'TRANSFERENCIA ADICIONAL',category:'manualPartial'}]};
+  Object.assign(a.mobilizations.entries,{custom_legacy:values(16),custom_same:values(17),move_up_bed:values(18)});
+  b.mobilizations={entries:{reposition_chair:values(2)},custom:[]};
   const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
   const image=canvas.toDataURL('image/jpeg');
   a.informeDescriptivo={textosModelo:{
@@ -412,6 +417,31 @@ test('Informe Word: patologías seleccionadas y aislamiento por unidad',async({p
    const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
    const doc=new DOMParser().parseFromString(xml,'application/xml');
    if(doc.querySelector('parsererror'))throw Error('XML de Word no válido');
+   if(form.mobilizations){
+    const direct=(node,name)=>Array.from(node?.children||[]).filter(e=>e.localName===name&&e.namespaceURI===ns);
+    const text=node=>Array.from(node.getElementsByTagNameNS(ns,'t')).map(e=>e.textContent).join('');
+    const tables=Array.from(doc.getElementsByTagNameNS(ns,'tbl')).map(table=>direct(table,'tr').map(row=>direct(row,'tc').map(text)));
+    const sums=kinds.map(k=>[0,1,2].map(shift=>Object.values(form.mobilizations.entries).reduce((n,e)=>n+Number(e[k]?.[shift]||0),0)));
+    const totals=sums.map(v=>v.reduce((n,x)=>n+x,0));
+    const engine=window.MAPOCalculationEngine.taskTotalsFrom(form);
+    const equal=(actual,expected,label)=>{if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(label+': '+JSON.stringify(actual)+' != '+JSON.stringify(expected));};
+    equal(totals,[engine.st-engine.lta,engine.sp-engine.lpa,engine.lta,engine.lpa],'Motor MAPO');
+    for(const [label,i,start] of [['Total de LTM y LPM',0,4],['Total de LTA y LPA',2,3]]){
+     const rows=tables.find(table=>table.some(row=>row[0]===label));
+     if(!rows)throw Error('Falta tabla '+label);
+     const end=rows.findIndex(row=>row[0]==='Total por turno');
+     const expected=[...sums[i],...sums[i+1]];
+     equal(rows[end].slice(1).map(Number),expected,label+' por turno');
+     equal(Array.from({length:6},(_,j)=>rows.slice(start,end).reduce((n,row)=>n+Number(row[j+1]),0)),expected,label+' suma de filas');
+     const total=rows.find(row=>row[0]===label),parse=v=>Number(v.replace(/\./g,'').replace(',','.'));
+     equal([parse(total[2]),parse(total[4])],[totals[i],totals[i+1]],label+' total');
+     for(const id of ['bed_shower','shower_bed','wheelchair_armchair','armchair_wheelchair','reposition_chair','sit_edge']){
+      if(!form.mobilizations.entries[id])continue;
+      const name=window.HOSPITALIZATION_MOBILIZATIONS.find(x=>x.id===id).name;
+      equal(rows.filter(row=>row[0]===name).length,1,name+' '+label);
+     }
+    }
+   }
    return Array.from(doc.getElementsByTagNameNS(ns,'p')).map(p=>Array.from(p.getElementsByTagNameNS(ns,'t')).map(e=>e.textContent).join(''));
   }
   return {single:await paragraphs(a,[a]),a:await paragraphs(a,[a,b]),b:await paragraphs(b,[a,b]),empty:await paragraphs({...base,unidad:'Unidad C'},[{...base}])};
