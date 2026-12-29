@@ -24,7 +24,7 @@ const HOSPITALIZACION_QUESTIONS={fs:[{id:'fs_elevadores',label:'¿Hay al menos 1
 {"id":"ff_meses_formacion","label":"¿Hace cuántos meses?","type":"number","step":"1"},
 {"id":"ff_horas_formacion","label":"¿Cuántas horas por persona trabajadora?","type":"number"},
 {"id":"ff_personas_formadas","label":"¿A cuántas personas trabajadoras se ha formado?","type":"number","step":"1"},
-{"id":"ff_curso_caracteristicas","label":"¿El curso ha sido teórico-práctico, organizado por el propio centro y con prácticas en el uso de equipos de ayuda?","type":"yesno"},
+{"id":"ff_curso_caracteristicas","label":"¿El curso ha sido teórico-práctico y con prácticas en el uso de equipos de ayuda?","type":"yesno"},
 {"id":"ff_entrenamiento_equipos","label":"¿Se ha realizado entrenamiento en el uso de equipos?","type":"yesno"},
 {"id":"ff_material_informativo","label":"¿Se ha facilitado material informativo relativo a MMP?","type":"yesno"},
 {"id":"ff_personas_informadas","label":"¿A cuántas personas se ha facilitado material informativo?","type":"number","step":"1"},
