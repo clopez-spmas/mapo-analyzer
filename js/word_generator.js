@@ -44,6 +44,12 @@ function mobilizationSummary(f,r){
  const pct=(num,den)=>den>0?(100*num/den).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %':'No procede';
  return {shift,mt,mp,at,ap,pctTotal:pct(at,mt+at),pctPartial:pct(ap,mp+ap)};
 }
+function formationReportAnswers(f){
+ const v=window.MAPOFormation?.view(f)||f;
+ const current=f.ff_formulario_v2===true;
+ const answer=id=>current&&window.MAPOFormation&&!window.MAPOFormation.visible(id,v)?undefined:v[id];
+ return {specific:answer('ff_formacion_especifica'),course:answer('ff_curso_caracteristicas'),months:answer('ff_meses_formacion'),hours:answer('ff_horas_formacion'),trained:answer('ff_personas_formadas'),equipment:answer('ff_entrenamiento_equipos'),material:answer('ff_material_informativo'),informed:answer('ff_personas_informadas'),combined:answer('ff_personas_informadas_entrenadas'),efficacy:answer('ff_evaluacion_eficacia')};
+}
 function rowsFor(key,f,r){
  const desc=f.informeDescriptivo||{};
  if(key==='tabla_ayudas_menores'){const labels={sabana:'Sábana deslizante',tabla:'Tabla deslizante',cinturon:'Cinturón ergonómico',rollbord:'ROLLBORD u otro similar',gruaActiva:'Grúa activa / bipedestación'};const row=(name,e)=>[name,e.presencia==null?'':e.presencia?'Sí':'No',e.numero??''];const extras=(desc.ayudasMenoresAdicionales||[]).filter(e=>e.descripcion?.trim()).map(e=>row(e.descripcion,e));const legacy=desc.ayudasMenores?.otro;return [['Tipo de ayuda menor disponible para la movilización de pacientes','¿Está disponible en la unidad?','Número de unidades'],...Object.entries(labels).map(([k,l])=>row(l,desc.ayudasMenores?.[k]||{})),...extras,...(legacy?.descripcion?.trim()?[row(legacy.descripcion,legacy)]:[])];}
@@ -54,17 +60,19 @@ function rowsFor(key,f,r){
  const yes=v=>v===true?'Sí':v===false?'No':v??'';
  const standard=(title,cols,items)=>[[title,...cols],...(items||[]).map(x=>[x.description||x.descripcion||x.tipo||'',x.units??x.numero??'',...cols.slice(1).map(k=>yes(x[k]))])];
  if(key==='tabla_personal'){const w=f.workerSchedule||{};return [['Personal','Horario inicio','Horario fin','Número'],...(w.full||[]).filter(x=>x.start||x.end||x.people).map(x=>['Jornada completa',x.start,x.end,x.people]),...(w.partial||[]).filter(x=>x.start||x.end||x.people).map(x=>['Jornada parcial',x.start,x.end,x.people]),['OP total','','',f.op??'']];}
- if(key==='tabla_formacion')return [
+ if(key==='tabla_formacion'){const v=formationReportAnswers(f);return [
  ['Aspectos de la formación del personal','Respuesta'],
- ['¿Se ha realizado formación específica en MMP?',yes(f.ff_formacion_especifica??f.ff_curso)],
- ['¿Hace cuántos meses?',f.ff_meses_formacion??''],
- ['¿Cuántas horas por persona trabajadora?',f.ff_horas_formacion??''],
- ['¿A cuántas personas trabajadoras?',f.ff_personas_formadas??''],
- ['¿Se ha realizado entrenamiento en el uso de equipos?',yes(f.ff_entrenamiento_equipos)],
- ['¿Se ha facilitado material informativo relativo a MMP?',yes(f.ff_material_informativo)],
- ['¿A cuántas personas se ha facilitado material informativo?',f.ff_personas_informadas??''],
- ['¿Se ha verificado la eficacia de la formación/información?',yes(f.ff_eficacia)]
- ];
+ ['¿Se ha realizado formación específica en MMP?',yes(v.specific)],
+ ['¿Hace cuántos meses?',v.months??''],
+ ['¿Cuántas horas por persona trabajadora?',v.hours??''],
+ ['¿A cuántas personas trabajadoras?',v.trained??''],
+ ['¿El curso ha sido teórico-práctico y con prácticas en el uso de equipos de ayuda?',yes(v.course)],
+ ['¿Se ha realizado entrenamiento en el uso de equipos?',yes(v.equipment)],
+ ['¿Se ha facilitado material informativo relativo a MMP?',yes(v.material)],
+ ['¿A cuántas personas se ha facilitado material informativo?',v.informed??''],
+ ['¿A cuántas personas se ha informado o entrenado en total, sin duplicidades?',v.combined??''],
+ ['¿Se ha verificado la eficacia de la formación/información?',yes(v.efficacy)]
+ ];}
  if(key==='tabla_movilizaciones_manuales'||key==='tabla_movilizaciones_asistidas'){
   const manual=key.endsWith('_manuales'),entries=f.mobilizations?.entries||{},custom=f.mobilizations?.custom||[];
   const builtinNames={wheelchair_bed:'De silla de ruedas a cama',bed_wheelchair:'De cama a silla de ruedas',wheelchair_toilet:'De silla de ruedas a inodoro',toilet_wheelchair:'De inodoro a silla de ruedas',bed_turning:'Giro o cambio postural en cama',bed_shower:'De cama a ducha',wheelchair_armchair:'De silla de ruedas a sillón',armchair_wheelchair:'De sillón a silla de ruedas',bed_stretcher:'De cama a camilla',stretcher_bed:'De camilla a cama',sit_to_stand:'Incorporación a bipedestación'};
@@ -1024,15 +1032,28 @@ function fillTemplateTables(xml,f,r){
  const opTarget=direct(staff,'tr').find(row=>/N[ºo°.]*\s*TOTAL DE PERSONAS TRABAJADORAS EN 24 HORAS/i.test(text(row)));
  if(opTarget)write(cells(opTarget).at(-1),'Op= '+num(r.op??f.op));
  set(5,3,1,'NC = '+num(f.nc));set(5,3,2,'PC = '+num(f.pc));set(5,4,1,'NA = '+num(f.na));
- // Formación: conservamos literalmente todas las preguntas y solo completamos respuestas.
- set(6,2,1,bool(f.ff_formacion_especifica??f.ff_curso));
- set(6,2,3,f.ff_entrenamiento_equipos==null?'':bool(f.ff_entrenamiento_equipos));
- set(6,3,1,f.ff_meses_formacion??'');
- set(6,4,1,f.ff_horas_formacion??'');
- set(6,4,3,f.ff_material_informativo==null?'':bool(f.ff_material_informativo));
- set(6,5,1,f.ff_personas_formadas??'');
- set(6,5,3,f.ff_personas_informadas??'');
- set(6,6,1,bool(f.ff_eficacia));
+ // Formación: conservar la tabla original y añadir las dos preguntas nuevas.
+ const fv=formationReportAnswers(f);
+ set(6,2,1,bool(fv.specific));
+ set(6,2,3,bool(fv.equipment));
+ set(6,3,1,fv.months??'');
+ set(6,4,1,fv.hours??'');
+ set(6,4,3,bool(fv.material));
+ set(6,5,1,fv.trained??'');
+ set(6,5,3,fv.informed??'');
+ set(6,6,1,bool(fv.efficacy));
+ const trainingTable=tables[6],trainingRows=rows(6),trainingSample=trainingRows[2];
+ if(!trainingSample||cells(trainingSample).length!==4)throw Error('No coincide la estructura de la tabla de formación.');
+ const extraTrainingRow=()=>{
+  const row=trainingSample.cloneNode(true),cc=cells(row);
+  for(const tc of cc){const pr=direct(tc,'tcPr')[0];if(pr)for(const prop of direct(pr,'vMerge'))pr.removeChild(prop);}
+  write(cc[0],'¿El curso ha sido teórico-práctico y con prácticas en el uso de equipos de ayuda?');
+  write(cc[1],bool(fv.course));
+  write(cc[2],'¿A cuántas personas se ha informado o entrenado en total, sin duplicidades?');
+  write(cc[3],fv.combined??'');
+  trainingTable.insertBefore(row,trainingRows[6]);
+ };
+ extraTrainingRow();
  // Movilizaciones: correspondencia con las filas fijas de la plantilla.
  const manual=['head_bed','bed_wheelchair','wheelchair_bed','bed_stretcher','stretcher_bed','wheelchair_toilet','toilet_wheelchair','bed_turning','sit_to_stand'];
  const assisted=[...manual,'wheelchair_armchair','armchair_wheelchair'];
