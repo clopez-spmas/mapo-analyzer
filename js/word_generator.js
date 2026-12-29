@@ -2242,10 +2242,10 @@ function createControls(){
  if(document.getElementById('mapoGenerateWord')){resetPreparedWord();return;}
  const wrap=document.createElement('div');
  wrap.className='registry-card';wrap.id='mapoGenerateWord';
- wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><label for="mapoWordTemplate">Plantilla Word (opcional)</label><input id="mapoWordTemplate" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><p class="small">Si seleccionas una plantilla editable de tu equipo, se utilizará para este informe; si no, se usa la plantilla oficial.</p><p class="small">Primero se comprueban los datos y se genera el documento. Si su navegador permite elegir carpeta, podrá seleccionar la ubicación una vez preparado; en otros navegadores se descargará automáticamente.</p><div class="actions"><button type="button" id="mapoDownloadWord">Generar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
+ wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><p class="small">Primero se comprueban los datos y se genera el documento. Si su navegador permite elegir carpeta, podrá seleccionar la ubicación una vez preparado; en otros navegadores se descargará automáticamente.</p><div class="actions"><button type="button" id="mapoDownloadWord">Generar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
  host.appendChild(wrap);
  const reviewPanel=document.createElement('div');reviewPanel.id='mapoDescriptiveReview';wrap.append(reviewPanel);
- const input=wrap.querySelector('#mapoWordFilename'),templateInput=wrap.querySelector('#mapoWordTemplate');
+ const input=wrap.querySelector('#mapoWordFilename');
  const defaultName=()=>{
   const f=reportData().form||{};
   return 'MAPO_'+String(f.unidad||'estudio').replace(/[^\p{L}\p{N}_-]+/gu,'_')+'.docx';
@@ -2257,7 +2257,6 @@ function createControls(){
  let readyBlob=null,epoch=0;
  const setReady=blob=>{readyBlob=blob;button.textContent=blob?'Elegir ubicación y guardar Word':'Generar Word';};
  resetPreparedWord=()=>{epoch++;setReady(null);button.disabled=false;output.textContent='';reviewPanel.replaceChildren();};
- templateInput.addEventListener('change',()=>resetPreparedWord());
  button.onclick=async()=>{
   const run=epoch,saving=readyBlob!==null;
   const current=()=>run===epoch&&!host.hidden;
@@ -2294,11 +2293,9 @@ function createControls(){
    if(review.warnings.length&&!await window.MAPODialog.confirm('Hay textos descriptivos sin revisar:\n'+review.warnings.map(x=>x.message).join('\n')+'\n\n¿Desea generar el informe de todas formas?')){if(current())output.textContent='Generación cancelada. Revise los apartados indicados.';return;}
    if(!current())return;
    output.textContent='Preparando documento...';
-   const localTemplate=templateInput.files?.[0];
-   let template;
-   if(localTemplate){if(!/\.docx$/i.test(localTemplate.name))throw Error('Selecciona una plantilla Word con extensión .docx.');template=await localTemplate.arrayBuffer();}
-   else{const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});if(!response.ok)throw Error('La plantilla oficial no está disponible en la carpeta plantillas/ del programa.');template=await response.arrayBuffer();}
-   const blob=await generateStudy(template);
+   const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});
+   if(!response.ok)throw Error('La plantilla oficial no está disponible en la carpeta plantillas/ del programa.');
+   const blob=await generateStudy(await response.arrayBuffer());
    if(!current())return;
    if(!(blob instanceof Blob)||blob.size===0)throw Error('El documento generado está vacío.');
    if(typeof window.showSaveFilePicker==='function'){
