@@ -15,7 +15,20 @@ const reportHelp={
 function helpMarkup(key){return '<button type="button" class="help-trigger" data-report-help="'+key+'" aria-expanded="false" aria-controls="reportHelpBox">?</button><div class="help-popover" id="reportHelpBox" hidden><strong>Incluir:</strong><ul>'+reportHelp[key].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';}
 function bindHelp(){const b=document.querySelector('[data-report-help]');if(!b)return;b.addEventListener('click',()=>{const p=$('reportHelpBox');p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));});}
 function ensure(){formData.informeDescriptivo=formData.informeDescriptivo||{};return formData.informeDescriptivo;}
-function getStep(){return MAPO_STUDIES[selectedStudy]?.steps?.[currentStep];}
+function getStep(){return MAPO_STUDIES[selectedStudy]?.steps?.[mapoCanonicalStep(selectedStudy,currentStep)];}
+function readCombinedFactor(step,validate=false){
+ const group=step?.combinedFactor;if(!group)return;
+ for(const q of HOSPITALIZACION_QUESTIONS[group]){
+  if(q.type==='yesno'){const checked=document.querySelector('[data-combined-factor="'+group+'"] input[name="'+q.id+'"]:checked');if(checked)formData[q.id]=checked.value==='yes';if(validate&&formData[q.id]===undefined)throw Error('Debe responder: '+q.label);}
+  else{const input=$('field_'+q.id);if(!input)continue;const raw=input.value.trim();if(validate&&raw==='')throw Error('Debe introducir: '+q.label);if(validate&&Number(raw)<0)throw Error(q.label+' no puede ser negativo.');if(raw!=='')formData[q.id]=Number(raw);}
+ }
+}
+function appendCombinedFactor(){
+ const step=getStep(),group=step?.combinedFactor;if(!group)return;
+ const help=MAPO_HELP[group],section=document.createElement('section');section.className='registry-card';section.style.marginTop='24px';section.dataset.combinedFactor=group;
+ section.innerHTML='<div class="step-title-row"><h3>'+esc(group==='fs'?'Factor de elevación (FS)':'Factor de ayudas menores (FA)')+'</h3><button type="button" class="help-trigger" data-help="'+group+'">?</button><div class="help-popover" id="help_'+group+'" hidden><strong>'+esc(help.title)+'</strong>'+help.html+'</div></div><div class="question-list">'+HOSPITALIZACION_QUESTIONS[group].map(renderQuestion).join('')+'</div>'+partialFactorButton(group);
+ $('formContainer').append(section);section.addEventListener('change',()=>readCombinedFactor(step));section.addEventListener('input',()=>readCombinedFactor(step));window.bindHelp();window.bindPartialFactorButtons();
+}
 const minorAidTypes=[
  ['sabana','Sábana deslizante'],
  ['tabla','Tabla deslizante'],
@@ -80,6 +93,7 @@ function read(){
   document.querySelectorAll('[data-equipo-modelo]').forEach(e=>{const i=Number(e.dataset.equipoModelo);if(d.equipos[i])d.equipos[i].modelo=e.value;});
   if(step?.custom==='reportMinorAids')readMinorAids(d);
   else readHelpEquipment(d);
+  readCombinedFactor(step);
  }
 }
 function renderDescription(step){
@@ -168,6 +182,7 @@ function renderEquipment(){
  document.querySelectorAll('[data-select-image]').forEach(b=>b.onclick=()=>document.querySelector('[data-equipo-imagen="'+b.dataset.selectImage+'"]').click());
  document.querySelectorAll('[data-equipo-imagen]').forEach(input=>input.addEventListener('change',()=>loadImage(input.files?.[0],Number(input.dataset.equipoImagen),input)));
  document.querySelectorAll('[data-image-drop]').forEach(zone=>{zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.background='#eaf4ff';});zone.addEventListener('dragleave',()=>zone.style.background='');zone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();zone.style.background='';const files=e.dataTransfer?.files;if(!files?.length)return;if(files.length!==1){$('equipoImageMessage').textContent='Arrastre una sola fotografía por equipo.';return;}loadImage(files[0],zone.dataset.imageDrop==='new'?'new':Number(zone.dataset.imageDrop));});});
+ appendCombinedFactor();
 }
 function renderMinorAidsScreen(){
  const d=ensure();
@@ -180,8 +195,10 @@ function renderMinorAidsScreen(){
   if(gallery)host.insertBefore(gallery,host.querySelector('[data-minor-inspection]'));
  }
  bindMinorAids();
+ appendCombinedFactor();
 }
 window.renderStep=function(){
+ const canonical=mapoCanonicalStep(selectedStudy,currentStep);if(canonical!==currentStep){currentStep=canonical;const m=window.MAPOMultiRoom?.state;if(m?.rooms?.[m.active])m.rooms[m.active].currentStep=canonical;}
  const step=getStep();
  if(step?.custom==='reportDescription'){renderDescription(step);return;}
  if(step?.custom==='reportEquipment'){renderEquipment();return;}
@@ -190,7 +207,7 @@ window.renderStep=function(){
 };
 window.saveStep=function(){
  const step=getStep();
- if(step?.custom==='reportDescription'||step?.custom==='reportEquipment'||step?.custom==='reportMinorAids'){read();return;}
+ if(step?.custom==='reportDescription'||step?.custom==='reportEquipment'||step?.custom==='reportMinorAids'){read();readCombinedFactor(step,true);return;}
  return prevSave();
 };
 window.MAPOReportDescriptions={capture:read,render:step=>{if(step?.custom==='reportDescription'){renderDescription(step);return true;}if(step?.custom==='reportEquipment'){renderEquipment();return true;}if(step?.custom==='reportMinorAids'){renderMinorAidsScreen();return true;}return false;}};
