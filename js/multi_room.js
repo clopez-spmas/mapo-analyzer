@@ -8,7 +8,7 @@
  const label=(r,i)=>r?.name?.trim()||`Unidad ${i+1}`;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function readNames(){document.querySelectorAll('[data-room-name]').forEach((e,i)=>{if(state.rooms[i])state.rooms[i].name=e.value.trim()||`Planta/Sala/Sección ${i+1}`;});}
- function capture(){const r=currentRoom();if(!r)return;if(!$('studyPanel')?.hidden&& !$('formContainer')?.querySelector('.dashboard-grid'))window.MAPOStudyIO?.captureCurrentStep?.();const s=typeof window.MAPOReportState==='function'?window.MAPOReportState():null;const currentForm=s?.form||window.formData||{};const currentResult=s?.result||{};if(currentForm&&Object.keys(currentForm).length)r.formData={...clone(currentForm),unidad:r.name};r.currentStep=Number(currentStep)||0;if(currentResult&&Object.keys(currentResult).length)r.lastResult=clone(currentResult);}
+ function capture(){const r=currentRoom();if(!r)return;if(!$('studyPanel')?.hidden&& !$('formContainer')?.querySelector('.dashboard-grid'))window.MAPOStudyIO?.captureCurrentStep?.();const s=typeof window.MAPOReportState==='function'?window.MAPOReportState():null;const currentForm=s?.form||window.formData||{};const currentResult=s?.result||{};if(currentForm&&Object.keys(currentForm).length)r.formData={...clone(currentForm),unidad:r.name};r.currentStep=Number(currentStep)||0;if(currentResult&&Object.keys(currentResult).length)r.lastResult=clone(currentResult);if(r.formData?.ff_formulario_v2===true){r.lastResult=window.MAPOStudyIO.refreshCalculatedResult(r.formData,r.lastResult);lastResult=r.lastResult?clone(r.lastResult):null;}}
  function restoreCurrentRoom(){const r=currentRoom();if(!r)return false;selectedStudy=state.study;currentStep=mapoCanonicalStep(state.study,Number(r.currentStep)||0);r.currentStep=currentStep;formData=clone(r.formData||{});if(state.study==='hospitalizacion'&&state.rooms.length>1){for(const key of ['empresa','centroTrabajo','direccion','nif','solicitanteEstudio','fechaVisita','acompananteVisita','cargoAcompanante','delegadoPrevencion','fecha']){if(formData[key]==null||formData[key]===''){const source=state.rooms.find(other=>other!==r&&other.formData?.[key]!=null&&other.formData[key]!=='');if(source)formData[key]=clone(source.formData[key]);}}}formData.unidad=r.name;lastResult=Object.keys(r.lastResult||{}).length?clone(r.lastResult):null;return true;}
  function syncCurrentRoom(){capture();return currentRoom()||null;}
  function renderNames(n){n=Math.max(1,Math.min(50,Number(n)||1));readNames();const list=$('roomNames');if(!list)return;const old=state.rooms;state.rooms=Array.from({length:n},(_,i)=>({name:old[i]?.name||`Planta/Sala/Sección ${i+1}`,formData:old[i]?.formData||{},currentStep:old[i]?.currentStep||0,lastResult:old[i]?.lastResult||null}));list.innerHTML=state.rooms.map((r,i)=>`<label class="room-name-row"><span>Unidad ${i+1}</span><input data-room-name="${i}" type="text" value="${esc(r.name===`Planta/Sala/Sección ${i+1}`?'':r.name)}" placeholder="Identificación: escriba el nombre que permita reconocer cada unidad."></label>`).join('');}
@@ -41,6 +41,8 @@
   const merged={nc:0,pc:0,na:0,op:0,mobilizations:{entries:{}},wheelchairs:{entries:{},custom:[]},bathTypes:[],wcTypes:[],roomTypes:[]};
   const fields=['manualTotal','manualPartial','aidedTotal','aidedPartial'];
   let trained=0,base=0,infoTrained=0;
+  const newFF=rooms.some(({form:f})=>f.ff_formulario_v2===true);
+  if(newFF&&rooms.some(({form:f})=>f.ff_formulario_v2!==true))throw Error('Revise el factor formación de todas las unidades con la nueva ficha antes de calcular el resultado global.');
   for(let i=0;i<rooms.length;i++){
    const f=rooms[i].form,prefix='s'+i+'_';
    for(const key of ['nc','pc','op'])merged[key]+=Number(f[key]||0);
@@ -55,10 +57,17 @@
     const x=merged.wheelchairs.entries[prefix+key]=clone(e);
     if(Number(x.count||0)<=0)delete merged.wheelchairs.entries[prefix+key];
    }
+   if(newFF){
+    window.MAPOFormation.sync(f,true);
+    const c=window.MAPOFormation.getCriteria(f);
+    base+=c.staff;trained+=c.trained;infoTrained+=c.ff_eficacia?c.informed:0;
+   }else{
+    // Compatibilidad con estudios guardados antes de introducir la ficha de formación simplificada.
    const weight=Number(f.op)||0;
    base+=weight;
    trained+=Number.isFinite(Number(f.ff_personas_formadas))&&f.ff_personas_formadas!==''?Number(f.ff_personas_formadas):weight*Number(f.ff_cobertura||0)/100;
    infoTrained+=Number.isFinite(Number(f.ff_personas_informadas))&&f.ff_personas_informadas!==''?Number(f.ff_personas_informadas):weight*(f.ff_informacion===true?1:0);
+   }
   }
   merged.na=merged.nc+merged.pc;
   merged.ff_cobertura=base?100*trained/base:0;

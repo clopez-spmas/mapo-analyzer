@@ -56,11 +56,14 @@ function rowsFor(key,f,r){
  if(key==='tabla_personal'){const w=f.workerSchedule||{};return [['Personal','Horario inicio','Horario fin','Número'],...(w.full||[]).filter(x=>x.start||x.end||x.people).map(x=>['Jornada completa',x.start,x.end,x.people]),...(w.partial||[]).filter(x=>x.start||x.end||x.people).map(x=>['Jornada parcial',x.start,x.end,x.people]),['OP total','','',f.op??'']];}
  if(key==='tabla_formacion')return [
  ['Aspectos de la formación del personal','Respuesta'],
- ['¿Se ha impartido formación teórico-práctica específica sobre movilización manual de pacientes?',yes(f.ff_curso)],
- ['¿La formación recibida se considera reciente según el criterio del método MAPO?',yes(f.ff_antiguedad)],
- ['¿Se ha proporcionado información o adiestramiento sobre movilización de pacientes y uso de equipos?',yes(f.ff_informacion)],
- ['¿Se ha verificado la eficacia de la formación o información impartida?',yes(f.ff_eficacia)],
- ['¿Qué porcentaje de personas trabajadoras ha recibido formación?',f.ff_cobertura==null?'':String(f.ff_cobertura)+' %']
+ ['¿Se ha realizado formación específica en MMP?',yes(f.ff_formacion_especifica??f.ff_curso)],
+ ['¿Hace cuántos meses?',f.ff_meses_formacion??''],
+ ['¿Cuántas horas por persona trabajadora?',f.ff_horas_formacion??''],
+ ['¿A cuántas personas trabajadoras?',f.ff_personas_formadas??''],
+ ['¿Se ha realizado entrenamiento en el uso de equipos?',yes(f.ff_entrenamiento_equipos)],
+ ['¿Se ha facilitado material informativo relativo a MMP?',yes(f.ff_material_informativo)],
+ ['¿A cuántas personas se ha facilitado material informativo?',f.ff_personas_informadas??''],
+ ['¿Se ha verificado la eficacia de la formación/información?',yes(f.ff_eficacia)]
  ];
  if(key==='tabla_movilizaciones_manuales'||key==='tabla_movilizaciones_asistidas'){
   const manual=key.endsWith('_manuales'),entries=f.mobilizations?.entries||{},custom=f.mobilizations?.custom||[];
@@ -468,8 +471,9 @@ function fillOriginalTables(xml,f,r){
    clearMarker(x.p);
   },
   tabla_formacion:()=>{const x=locate('tabla_formacion');if(!x)return;const t=x.table;
-   set(t,2,1,f.ff_curso?'SÍ':'NO');set(t,4,3,f.ff_informacion?'SÍ':'NO');
-   set(t,5,1,f.ff_cobertura??'');set(t,6,1,f.ff_eficacia?'SÍ':'NO');clearMarker(x.p);
+   set(t,2,1,(f.ff_formacion_especifica??f.ff_curso)?'SÍ':'NO');set(t,2,3,f.ff_entrenamiento_equipos==null?'':f.ff_entrenamiento_equipos?'SÍ':'NO');
+   set(t,3,1,f.ff_meses_formacion??'');set(t,4,1,f.ff_horas_formacion??'');set(t,4,3,f.ff_material_informativo==null?'':f.ff_material_informativo?'SÍ':'NO');
+   set(t,5,1,f.ff_personas_formadas??'');set(t,5,3,f.ff_personas_informadas??'');set(t,6,1,f.ff_eficacia?'SÍ':'NO');clearMarker(x.p);
   }
  };
  direct.tabla_personal();
@@ -1021,7 +1025,7 @@ function fillTemplateTables(xml,f,r){
  if(opTarget)write(cells(opTarget).at(-1),'Op= '+num(r.op??f.op));
  set(5,3,1,'NC = '+num(f.nc));set(5,3,2,'PC = '+num(f.pc));set(5,4,1,'NA = '+num(f.na));
  // Formación: conservamos literalmente todas las preguntas y solo completamos respuestas.
- set(6,2,1,bool(f.ff_curso));
+ set(6,2,1,bool(f.ff_formacion_especifica??f.ff_curso));
  set(6,2,3,f.ff_entrenamiento_equipos==null?'':bool(f.ff_entrenamiento_equipos));
  set(6,3,1,f.ff_meses_formacion??'');
  set(6,4,1,f.ff_horas_formacion??'');
@@ -1759,6 +1763,7 @@ async function generate(template,providedData,keepPlanning=false,studyForms=null
  const zip=await JSZip.loadAsync(template),doc=zip.file('word/document.xml');
  if(!doc)throw Error('El documento seleccionado no es una plantilla DOCX compatible.');
  let xml=normalize(await doc.async('string')),d=providedData||reportData(),f=d.form||{},r=d.result||{};
+ if(f.ff_formulario_v2===true){window.MAPOFormation.sync(f,true);r=window.MAPOStudyIO.refreshCalculatedResult(f,r)||r;}
  xml=replaceUnitX(xml,f.unidad);
  xml=positionDescriptions(xml);
  if(!Number.isFinite(Number(r.mapo)))throw Error('No hay resultados MAPO calculados para esta unidad. Calcule el índice antes de generar el informe.');
@@ -1818,6 +1823,7 @@ async function generateStudy(template){
  const valid=rooms.map((room,i)=>{
   const form={...(room.formData||{}),unidad:room.name||room.formData?.unidad||'Unidad '+(i+1)};
   const previous=room.lastResult||{};
+  if(form.ff_formulario_v2===true)try{window.MAPOFormation.sync(form,true);}catch(e){throw Error((room.name||'Unidad '+(i+1))+': '+e.message);}
   const refreshed=window.MAPOStudyIO?.refreshCalculatedResult?.(form,previous)||previous;
   if(!Number.isFinite(Number(refreshed.mapo)))throw Error('Falta calcular el índice MAPO de la sala '+(room.name||i+1));
   return {form,result:refreshed,name:room.name||'Sala '+(i+1)};

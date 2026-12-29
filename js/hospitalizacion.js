@@ -32,3 +32,111 @@ window.HOSPITALIZACION_QUESTIONS = window.HOSPITALIZACION_QUESTIONS || {
     { id:'ff_informacion', label:'Si no existe curso adecuado, ¿se realizó al menos información/adiestramiento en el uso de equipos o se distribuyó material informativo al 90% de la plantilla y se verificó su eficacia?', help:'Esta es una condición específica que la documentación puntúa con FF=1.', type:'yesno' }
   ]
 };
+
+/* Formación: las respuestas de la ficha alimentan los criterios ya existentes del motor FF. */
+(function(){
+  'use strict';
+  const qs=()=>HOSPITALIZACION_QUESTIONS.ff;
+  const isBool=v=>v===true||v===false;
+  const number=v=>v==null||v===''||!Number.isFinite(Number(v))||Number(v)<0?null:Number(v);
+  const count=v=>{const n=number(v);return Number.isSafeInteger(n)?n:null;};
+  const total=f=>{
+    const a=count(f.auxEnfermeria),b=count(f.auxGeriatria),c=count(f.otrosTrabajadoresMMP==null||f.otrosTrabajadoresMMP===''?0:f.otrosTrabajadoresMMP);
+    return a===null||b===null||c===null?null:a+b+c;
+  };
+  const trainingFields=['ff_meses_formacion','ff_horas_formacion','ff_personas_formadas','ff_curso_caracteristicas'];
+  function visible(id,f){
+    if(trainingFields.includes(id))return f.ff_formacion_especifica===true;
+    if(id==='ff_personas_informadas')return f.ff_material_informativo===true;
+    if(id==='ff_personas_informadas_entrenadas')return f.ff_entrenamiento_equipos===true;
+    if(id==='ff_evaluacion_eficacia')return f.ff_formacion_especifica===true||f.ff_entrenamiento_equipos===true||f.ff_material_informativo===true;
+    return true;
+  }
+  function view(f){
+    if(f.ff_formulario_v2===true)return f;
+    const v={...f};
+    // Un curso adecuado anterior sí demuestra que hubo formación; un curso no adecuado no demuestra su ausencia.
+    if(f.ff_curso===true||['ff_personas_formadas','ff_horas_formacion','ff_meses_formacion'].some(k=>Number(f[k])>0))v.ff_formacion_especifica=true;
+    if(f.ff_curso===true)v.ff_curso_caracteristicas=true;
+    if(isBool(f.ff_eficacia))v.ff_evaluacion_eficacia=f.ff_eficacia;
+    return v;
+  }
+  function getCriteria(f){
+    const staff=total(f);
+    if(!(staff>0))throw Error('Complete el total de personas que realizan MMP en Horarios de personal antes de calcular el factor formación.');
+    for(const q of qs()){
+      if(!visible(q.id,f))continue;
+      if(q.type==='yesno'&&!isBool(f[q.id]))throw Error('Debe responder: '+q.label);
+      if(q.type==='number'){
+        const v=q.step==='1'?count(f[q.id]):number(f[q.id]);
+        if(v===null)throw Error('Introduzca un número válido: '+q.label);
+        if(['ff_personas_formadas','ff_personas_informadas','ff_personas_informadas_entrenadas'].includes(q.id)&&v>staff)throw Error('El número de personas no puede superar el total de personas que realizan MMP ('+staff+').');
+      }
+    }
+    const trained=f.ff_formacion_especifica===true?Number(f.ff_personas_formadas):0;
+    const material=f.ff_material_informativo===true?Number(f.ff_personas_informadas):0;
+    const informed=f.ff_entrenamiento_equipos===true?Number(f.ff_personas_informadas_entrenadas):material;
+    if(informed<material)throw Error('El total de personas informadas o entrenadas no puede ser menor que las que recibieron material informativo.');
+    const coverage=100*trained/staff,infoCoverage=100*informed/staff;
+    const efficacy=visible('ff_evaluacion_eficacia',f)&&f.ff_evaluacion_eficacia===true;
+    return {staff,trained,informed,ff_curso:f.ff_formacion_especifica===true&&f.ff_curso_caracteristicas===true&&Number(f.ff_horas_formacion)>=6,ff_cobertura:coverage,ff_antiguedad:f.ff_formacion_especifica===true&&Number(f.ff_meses_formacion)<24,ff_eficacia:efficacy,ff_informacion:infoCoverage>=90&&efficacy,ff_cobertura_informacion:infoCoverage};
+  }
+  function sync(f,strict=false){
+    if(f.ff_formulario_v2!==true)return true; // Estudios antiguos intactos hasta que el técnico revise la ficha.
+    try{
+      const {staff,trained,informed,...criteria}=getCriteria(f);
+      Object.assign(f,criteria);
+      return true;
+    }catch(e){
+      for(const k of ['ff_curso','ff_cobertura','ff_antiguedad','ff_eficacia','ff_informacion','ff_cobertura_informacion'])delete f[k];
+      if(strict)throw e;
+      return false;
+    }
+  }
+  function render(f,renderQuestion){
+    const v=view(f),items=qs().map(q=>'<div data-ff-question="'+q.id+'"'+(visible(q.id,v)?'':' hidden')+'>'+renderQuestion({...q,value:v[q.id]})+'</div>');
+    return '<div id="ffQuestions"><h4>Formación</h4><div class="question-list">'+items.slice(0,5).join('')+'</div><h4>Información y entrenamiento</h4><div class="question-list">'+items.slice(5).join('')+'</div><p id="ffValidation" role="status" hidden></p></div>';
+  }
+  function read(host){
+    const v={};
+    for(const q of qs()){
+      if(q.type==='yesno'){
+        const el=host.querySelector('input[name="'+q.id+'"]:checked');
+        if(el)v[q.id]=el.value==='yes';
+      }else{
+        const el=host.querySelector('#field_'+q.id);
+        if(el&&el.value.trim()!=='')v[q.id]=Number(el.value);
+      }
+    }
+    return v;
+  }
+  function capture(host,f,strict=false){
+    if(!host?.querySelector('#ffQuestions'))return sync(f,strict);
+    if(f.ff_formulario_v2!==true&&!strict)return true;
+    const v=read(host);
+    f.ff_formulario_v2=true;
+    for(const q of qs()){
+      if(visible(q.id,v)&&Object.hasOwn(v,q.id))f[q.id]=v[q.id];
+      else delete f[q.id];
+    }
+    return sync(f,strict);
+  }
+  function bind(host,f){
+    const box=host.querySelector('#ffQuestions');if(!box)return;
+    const update=(edited=false)=>{
+      const v=read(host);
+      for(const el of box.querySelectorAll('[data-ff-question]'))el.hidden=!visible(el.dataset.ffQuestion,v);
+      const status=box.querySelector('#ffValidation');
+      if(edited){f.ff_formulario_v2=true;capture(host,f,false);}
+      let message='';
+      if(!(total(f)>0))message='Complete el total de personas que realizan MMP en Horarios de personal.';
+      else if(edited){try{getCriteria(f);}catch(e){message=e.message;}}
+      status.textContent=message;status.hidden=!message;
+    };
+    box.querySelectorAll('input').forEach(el=>el.addEventListener(el.type==='radio'?'change':'input',()=>update(true)));
+    update();
+  }
+  // La fuente de las preguntas es la ficha de hospitalización; no se modifican los criterios del motor.
+  window.HOSPITALIZACION_QUESTIONS.ff=qs();
+  window.MAPOFormation={total,getCriteria,sync,render,bind,capture,visible,view};
+})();
