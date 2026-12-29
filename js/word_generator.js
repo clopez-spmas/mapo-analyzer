@@ -1779,11 +1779,245 @@ async function insertDescriptiveBlocks(xml,f,forms=[f]){
  const title=forms.length>1?'Descripción específica de la unidad':'Descripción del centro';
  return xml.replace(/<w:t([^>]*)>Factores organizativos<\/w:t>/,'<w:t$1>'+title+'</w:t>');
 }
+/* Plantilla editable: los marcadores determinan la posición y el ámbito.
+   Se conservan las filas/párrafos originales; no se depende del número ni posición de tablas. */
+const WORD_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const wordText=n=>Array.from(n.getElementsByTagNameNS(WORD_NS,'t')).map(t=>t.textContent||'').join('');
+const dynamicMarker=/\{([#/%]?)([a-z][a-z_0-9]*)\}/g;
+const dynamicTemplate=xml=>{const d=new DOMParser().parseFromString(xml,'application/xml');return Array.from(d.getElementsByTagNameNS(WORD_NS,'p')).some(p=>wordText(p).trim()==='{#unidades}');};
+const dynamicYes=v=>v===true||v==='yes'?'Sí':v===false||v==='no'?'No':v??'';
+const dynamicNum=v=>v==null||v===''?'':typeof v==='number'?v.toLocaleString('es-ES',{maximumFractionDigits:2}):v;
+const dynamicRisk=n=>n===0?'AUSENTE':n<=1.5?'ACEPTABLE':n<=5?'MEDIO':'ALTO';
+const dynamicPoint=(v,reverse=false)=>v==null||v===''?'':(reverse?v===false:v===true)?'X':'—';
+const dynamicSum=(items,k)=>items.reduce((s,x)=>s+Number(x[k]||0),0);
+function dynamicData(f,r,sim){
+ const d=f.informeDescriptivo||{},details=r.details||{},v=formationReportAnswers(f);
+ const a={};
+ for(const k of Object.keys(fields))a[k]=scalar(k,f,r);
+ Object.assign(a,{indice_mapo:r.mapo,codigo_sala:f.codigoSala??f.codigo,op:r.op??f.op,nivel_riesgo:r.nivel||r.classification||r.riskLevel||r.level||dynamicRisk(Number(r.mapo)),
+  aux_enfermeria:f.auxEnfermeria,aux_geriatria:f.auxGeriatria,otro_personal:f.otrosTrabajadoresMMP??0,personal_limitaciones:f.personalLimitacionMMP,
+  ff_formacion_especifica:dynamicYes(v.specific),ff_entrenamiento_equipos:dynamicYes(v.equipment),ff_meses_formacion:v.months,ff_horas_formacion:v.hours,
+  ff_material_informativo:dynamicYes(v.material),ff_personas_formadas:v.trained,ff_personas_informadas:v.informed,ff_curso_caracteristicas:dynamicYes(v.course),
+  ff_personas_informadas_entrenadas:v.combined,ff_evaluacion_eficacia:dynamicYes(v.efficacy),
+  almacen_equipos:dynamicYes(d.almacenEquipos),espacio_nuevos_equipos:dynamicYes(d.espacioNuevosEquipos),pacientes_encamados:dynamicYes(f.pacientesNAEncamados),
+  limitaciones_posturales:[dynamicYes(f.pacientesNAPosturas),/^s[ií]$/i.test(String(f.pacientesNAPosturas))||f.pacientesNAPosturas===true?f.pacientesNAPosturasDetalle:''].filter(Boolean).join(' — '),
+  fs_elevadores:dynamicYes(f.fs_elevadores),fs_camillas:dynamicYes(f.fs_camillas),fs_camas3:dynamicYes(f.fs_camas3),
+  fa_condicion1:typeof f.fa_sabana==='boolean'&&typeof f.fa_dos==='boolean'?dynamicYes(f.fa_sabana&&f.fa_dos):f.fa_sabana==='yes'&&f.fa_dos==='yes'?'Sí':f.fa_sabana===false||f.fa_dos===false||f.fa_sabana==='no'||f.fa_dos==='no'?'No':'',
+  fa_condicion2:typeof f.fa_sabana==='boolean'&&typeof f.fa_camas3==='boolean'?dynamicYes(f.fa_sabana&&f.fa_camas3):f.fa_sabana==='yes'&&f.fa_camas3==='yes'?'Sí':f.fa_sabana===false||f.fa_camas3===false||f.fa_sabana==='no'||f.fa_camas3==='no'?'No':'',
+  pmsr:details.pmsr,tsr:details.tsr,fc_suficiente:dynamicYes(details.fcSufficient),pmamb:details.pmamb,pmb:details.pmB,pmwc:details.pmWC,pmh:details.pmH,
+  conclusiones:f.conclusionesInforme||'',hay_simulacion:sim&&Number.isFinite(Number(sim.mapo))?[{}]:[],indice_simulado:sim?.mapo,nivel_simulado:sim?dynamicRisk(Number(sim.mapo)):''
+ });
+ const schedule=items=>(items||[]).filter(x=>Number(x.people)>0).map(x=>({horario:[x.start,x.end].filter(Boolean).join('–'),personas:x.people}));
+ a.turnos_completos=schedule(f.workerSchedule?.full);a.turnos_parciales=schedule(f.workerSchedule?.partial);
+ const types=['manualTotal','manualPartial','aidedTotal','aidedPartial'],shifts=[0,1,2],legacy=['tm','pm','ta','pa'];
+ let entries=f.mobilizations?.entries||{};
+ if(!Object.values(entries).some(x=>types.some(k=>Array.isArray(x[k])?x[k].some(n=>Number(n)>0):Number(x[k])>0))&&Object.keys(f.tasks||{}).length)
+  entries=Object.fromEntries(Object.entries(f.tasks).map(([id,e])=>[id,Object.fromEntries(types.map((k,i)=>[k,shifts.map(j=>Number(e?.[j]?.[legacy[i]]||0))]))]));
+ const canonical=window.MAPOCalculationEngine?.taskEntries(f);
+ if(canonical)for(const id of new Set([...Object.keys(canonical),...Object.keys(entries)]))for(const k of types)
+  if(shifts.reduce((n,j)=>n+Number(entries[id]?.[k]?.[j]||0),0)!==Number(canonical[id]?.[k]||0))throw Error('Los datos de movilización por turno no coinciden con el cálculo: '+id+' / '+k);
+ const names={head_bed:'Desplazamiento hacia la cabecera de la cama',bed_wheelchair:'De la cama a la silla de ruedas/sillón/silla',wheelchair_bed:'De la silla de ruedas/sillón/silla a la cama',bed_stretcher:'De la cama a la camilla',stretcher_bed:'De la camilla a la cama',wheelchair_toilet:'De la silla de ruedas al WC',toilet_wheelchair:'Del WC a la silla de ruedas',bed_turning:'Rotación en la cama y cambio postural',sit_to_stand:'Levantamiento de posición sentada a postura de pie',bed_shower:'De la cama a la ducha',shower_bed:'De la ducha a la cama',wheelchair_armchair:'De la silla de ruedas al sillón',armchair_wheelchair:'Del sillón a la silla de ruedas'};
+ const custom=f.mobilizations?.custom||[],historic=window.recoverRetiredMobilizations?.({entries,custom})?.custom||custom;
+ for(const x of [...(typeof MAPO_TASKS!=='undefined'?MAPO_TASKS:[]),...(typeof EXTRA_MAPO_TASKS!=='undefined'?EXTRA_MAPO_TASKS:[]),...(window.HOSPITALIZATION_MOBILIZATIONS||[]),...historic])if(x.id&&(x.name||x.label))names[x.id]=x.name||x.label;
+ const cols=['total_m','total_t','total_n','parcial_m','parcial_t','parcial_n'];
+ for(const [group,keys,totals] of [['movilizaciones_manuales',types.slice(0,2),['ltm','lpm']],['movilizaciones_asistidas',types.slice(2),['lta','lpa']]]){
+  a[group]=Object.entries(entries).filter(([,e])=>keys.some(k=>shifts.some(j=>Number(e[k]?.[j]||0)!==0))).map(([id,e])=>({descripcion:names[id]||'Movilización registrada ('+id+')',...Object.fromEntries(cols.map((c,i)=>[c,Number(e[keys[Math.floor(i/3)]]?.[i%3]||0)]))}));
+  cols.forEach((c,i)=>a[group+'_total_'+(i+1)]=dynamicSum(a[group],c));
+  totals.forEach((k,i)=>a[k]=cols.slice(i*3,i*3+3).reduce((s,c)=>s+dynamicSum(a[group],c),0));
+ }
+ for(const [p,n,den] of [['plta',a.lta,a.lta+a.ltm],['plpa',a.lpa,a.lpa+a.lpm]]){a[p]=den?dynamicNum(100*n/den)+' %':'No procede';a[p+'_90']=den?dynamicYes(n/den>=.9-1e-9):'No procede';}
+ a.equipos=(d.equiposAyudaDetalle||[]).map(e=>({tipo:e.tipo,numero:e.numero,...Object.fromEntries(['requisitos','paciente','ambiente','mantenimiento'].map(k=>[k,dynamicYes(e[k])]))}));
+ const aids=(obj,labels,extra,legacy)=>[...Object.entries(labels).map(([k,descripcion])=>({descripcion,...(obj?.[k]||{})})),...(extra||[]).filter(x=>x.descripcion?.trim()),...(obj?.[legacy]?.descripcion?.trim()?[obj[legacy]]:[])].map(e=>({descripcion:e.descripcion,presencia:dynamicYes(e.presencia),numero:e.numero}));
+ a.ayudas_menores=aids(d.ayudasMenores,{sabana:'Sábana deslizante',tabla:'Tabla deslizante',cinturon:'Cinturón ergonómico',rollbord:'ROLLBORD u otro similar',gruaActiva:'Grúa activa / bipedestación'},d.ayudasMenoresAdicionales,'otro');
+ a.ayudas_higiene=aids(f.ayudasHigiene,{camillaDucha:'Camilla para ducha',baneraErgonomica:'Bañera ergonómica',duchaErgonomica:'Ducha ergonómica',elevadorBanera:'Elevador para bañera fija'},f.ayudasHigieneAdicionales,'otros');
+ a.camas_regulables=(f.camasRegulablesInforme||[]).map(e=>({descripcion:e.descripcion,numero:e.numero,electrica:dynamicYes(e.electrica),pedal:dynamicYes(e.pedal),nodos:e.nodos,manual:dynamicYes(e.manual)}));
+ const chairNames={large_wheel:'Silla de ruedas de rueda grande',small_wheel:'Silla de ruedas de rueda pequeña',shower_bath:'Silla de ducha o baño',electric:'Silla de ruedas eléctrica',tilt:'Silla de ruedas basculante',manual_transit:'Silla manual de tránsito',manual_self:'Silla manual autopropulsable',manual_light:'Silla manual ligera',manual_bariatric:'Silla manual bariátrica',manual_reclining:'Silla manual con respaldo reclinable',pediatric:'Silla de ruedas pediátrica'};
+ for(const x of [...(window.WHEELCHAIR_PREDEFINED||[]),...(window.WHEELCHAIR_COMMON||[]),...(f.wheelchairs?.custom||[])])if(x.id&&(x.name||x.label))chairNames[x.id]=x.name||x.label;
+ a.sillas=Object.entries(f.wheelchairs?.entries||{}).filter(([,e])=>Number(e.count)>0).map(([id,e])=>({descripcion:chairNames[id]||id.replace(/_/g,' '),unidades:e.count,frenos:dynamicPoint(e.brakes,true),brazos:dynamicPoint(e.arms,true),respaldo:dynamicPoint(e.back,true),anchura:dynamicPoint(e.width,true),reposapies:e.footrests==null?'':dynamicYes(!e.footrests),mantenimiento:e.maintenance==null?'':dynamicYes(!e.maintenance),ponderada:Number(e.count)*['brakes','arms','back','width'].reduce((s,k)=>s+(e[k]===true?0:1),0)}));
+ const registry=(items,criteria,other)=>(items||[]).filter(e=>Number(e.units)>0).map(e=>({descripcion:e.description,unidades:e.units,ponderada:Number(e.units)*criteria.reduce((s,[k,,weight])=>s+(e[k]===true?weight:0),0),...Object.fromEntries(criteria.map(([k,label])=>[label,dynamicPoint(e[k])])),...other(e)}));
+ a.banos_higiene=registry(f.bathTypes,[['space','espacio',2],['door','puerta',1],['obstacles','obstaculos',1]],e=>({apertura:dynamicYes(e.doorInward),ducha:dynamicYes(e.shower),banera:dynamicYes(e.fixedBathtub)}));
+ a.banos_wc=registry(f.wcTypes,[['space','espacio',2],['height','altura',1],['bar','barra',1],['door','puerta',1],['lateral','lateral',1]],e=>({apertura:dynamicYes(e.doorInward)}));
+ a.habitaciones=registry(f.roomTypes,[['between','entre',2],['foot','pies',2],['bedSection','seccion',1],['underbed','bajo',2],['chairHeight','sillon',.5]],e=>({obstaculos:dynamicYes(e.observations),altura_fija:dynamicYes(e.bedHeight),barras:dynamicYes(e.sideRails),puerta:dynamicYes(e.doorWidth),sin_ruedas:dynamicYes(e.noWheels)}));
+ for(const k of ['sillas','banos_higiene','banos_wc','habitaciones']){a[k+'_total']=dynamicSum(a[k],'unidades');a[k+'_puntuacion_total']=dynamicSum(a[k],'ponderada');}
+ // Los factores, medias y el índice proceden exclusivamente del resultado calculado.
+ if(details.tsr!=null&&a.sillas_total!==Number(details.tsr))throw Error('No coincide el total de sillas del informe con el cálculo.');
+ if(details.wheelchairPoints!=null&&a.sillas_puntuacion_total!==Number(details.wheelchairPoints))throw Error('No coincide la puntuación de sillas con el cálculo.');
+ for(const [k,p] of [['banos_higiene','pmB'],['banos_wc','pmWC'],['habitaciones','pmH']])if(details[p]!=null&&a[k+'_total']>0&&Math.abs(a[k+'_puntuacion_total']/a[k+'_total']-details[p])>1e-8)throw Error('No coincide la puntuación de '+k+' con el cálculo.');
+ a.planificacion=(f.planificacionPreventiva?.medidas||[]).filter(m=>String(m.medida||'').trim()).map(m=>({aspecto:'Trastornos musculoesqueléticos — movilización manual de pacientes',prioridad:scalar('prioridad_planificacion',f,r),medida:m.medida,medidaHtml:m.medidaHtml||''}));
+ a.medidas_planificacion=a.planificacion.map(m=>m.medida).join('\n');a.hay_medidas=a.planificacion.length?[{}]:[];
+ return a;
+}
+async function dynamicPhotoTables(zip,f,ctx){
+ const d=f.informeDescriptivo||{},records=d.textosModelo||{},out={};
+ const gallery=k=>(records[k]?.fotos||[]).filter(p=>p?.imagen).map(p=>({description:p.pie||'',image:p.imagen}));
+ const equipment=(d.equipos||[]).filter(e=>e?.imagen).map(e=>({description:[e.nombre,e.descripcion,e.marca,e.modelo].filter(Boolean).join(' · '),image:e.imagen}));
+ // Se conservan también los registros históricos, sin duplicar la misma foto durante la migración.
+ for(const p of gallery('equipos'))if(!equipment.some(e=>e.image===p.image&&e.description===p.description))equipment.push(p);
+ const groups={equipos:equipment,menores:gallery('menores'),sillas:gallery('sillas'),instalaciones:gallery('instalaciones')};
+ for(const [key,items] of Object.entries(groups)){
+  let rows='';
+  for(const entry of items){
+   const image=await new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>fail(Error('No se puede leer una fotografía de '+(f.unidad||'la unidad')+' / '+key));i.src=entry.image;});
+   let uri=entry.image,m=/^data:image\/(jpe?g|png);base64,([A-Za-z0-9+/=\s]+)$/i.exec(uri);
+   // Word no admite universalmente WebP. Convertir otros formatos decodificables a PNG.
+   if(!m){const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);uri=canvas.toDataURL('image/png');m=/^data:image\/(png);base64,([A-Za-z0-9+/=\s]+)$/i.exec(uri);}
+   if(!m||!image.naturalWidth||!image.naturalHeight)throw Error('Formato de fotografía no válido: '+key);
+   const ext=m[1].toLowerCase()==='png'?'png':'jpeg',mime=ext==='png'?'image/png':'image/jpeg';
+   while(ctx.rels.includes('Id="rId'+ctx.next+'"'))ctx.next++;
+   const id=ctx.next++,rid='rId'+id,file='mapo_foto_'+id+'.'+ext;
+   zip.file('word/media/'+file,m[2].replace(/\s/g,''),{base64:true});
+   ctx.rels=ctx.rels.replace('</Relationships>','<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+file+'"/></Relationships>');
+   if(!new RegExp('Extension="'+ext+'"','i').test(ctx.types))ctx.types=ctx.types.replace('</Types>','<Default Extension="'+ext+'" ContentType="'+mime+'"/></Types>');
+   const scale=Math.min(PHOTO_MAX_WIDTH/image.naturalWidth,PHOTO_MAX_HEIGHT/image.naturalHeight),cx=Math.round(image.naturalWidth*scale),cy=Math.round(image.naturalHeight*scale);
+   const drawing='<w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="Fotografía '+id+'" descr="'+xesc(entry.description)+'"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="'+id+'" name="Fotografía '+id+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="'+rid+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>';
+   rows+=photoRow(entry.description,photoParagraph(drawing));
+  }
+  out['tabla_fotos_'+key]=rows?photoTable(rows):'';
+ }
+ return out;
+}
+async function generateDynamic(zip,studies){
+ const parser=new DOMParser(),serializer=new XMLSerializer(),doc=parser.parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)throw Error('La plantilla Word no contiene XML válido.');
+ const forms=studies.map(s=>s.form),scopes=[],relPath='word/_rels/document.xml.rels',ctx={next:30000,rels:await zip.file(relPath).async('string'),types:await zip.file('[Content_Types].xml').async('string')};
+ for(const study of studies){
+  let {form:f,result:r}=study;
+  if(f.ff_formulario_v2===true){window.MAPOFormation.sync(f,true);r=window.MAPOStudyIO.refreshCalculatedResult(f,r)||r;}
+  if(r.mapo==null||r.mapo===''||!Number.isFinite(Number(r.mapo)))throw Error('Falta calcular el índice MAPO de '+(f.unidad||'la unidad'));
+  const scope=dynamicData(f,r,study.simulation),blocks=await descriptiveBlocks(f,forms);
+  scope.raw=await dynamicPhotoTables(zip,f,ctx);scope.usedPhotos=new Set();
+  scope.raw.medidas_planificacion=scope.planificacion.map(m=>{
+   const ps=measureParagraphs(doc,m,'22');
+   if(ps.length){const p=ps[0],r=doc.createElementNS(WORD_NS,'w:r'),t=doc.createElementNS(WORD_NS,'w:t');t.setAttribute('xml:space','preserve');t.textContent='• ';r.appendChild(t);p.insertBefore(r,p.children[1]||null);}
+   return ps.map(p=>serializer.serializeToString(p)).join('');
+  }).join('');
+  const title=(label,content)=>content?'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>'+xesc(label)+'</w:t></w:r></w:p>'+content:'';
+  const fallback=k=>{const v=f.informeDescriptivo?.textosModelo?.[k]?.texto;return v?photoText(v):'';};
+  Object.assign(scope.raw,{factores_organizativos:blocks[forms.length<=1?'centro_unico':'unidad']||photoText(f.informeDescriptivo?.organizacion||''),descripcion_frecuencia:blocks.frecuencia||photoText(f.informeDescriptivo?.frecuencia||''),descripcion_formacion:blocks.formacion||photoText(f.informeDescriptivo?.formacion||''),descripcion_equipos:blocks.equipos||fallback('equipos'),descripcion_instalaciones:blocks.instalaciones||photoText(f.informeDescriptivo?.instalaciones||''),descripcion_ayudas_menores:title('Ayudas menores',blocks.menores||fallback('menores')||(scope.raw.tabla_fotos_menores?'<w:p/>':'')),descripcion_sillas:title('Sillas de ruedas',blocks.sillas||fallback('sillas')||(scope.raw.tabla_fotos_sillas?'<w:p/>':'')),descripcion_centro_general:forms.length>1?title('Descripción general del centro',blocks.centro||fallback('centro')):''});
+  const equipmentWithoutImages=(f.informeDescriptivo?.equipos||[]).filter(e=>e&&!e.imagen).map(e=>[e.nombre,e.descripcion,e.marca,e.modelo].filter(Boolean).join(' · ')).filter(Boolean);
+  if(equipmentWithoutImages.length)scope.raw.descripcion_equipos+=photoText(equipmentWithoutImages.join('\n'));
+  scopes.push(scope);
+ }
+ const planned=scopes.filter(s=>s.planificacion.length),root={...scopes[0],titulo_indice_unidades:scopes.length===1?'la unidad '+scopes[0].unidad:'cada unidad',unidades:scopes,unidades_planificadas:planned,hay_planificacion:planned.length?[{}]:[]};
+ const lookup=(stack,key)=>{for(let i=stack.length-1;i>=0;i--)if(Object.hasOwn(stack[i],key))return stack[i][key];throw Error('Variable de plantilla no reconocida: '+key);};
+ const rawLookup=(stack,key)=>{for(let i=stack.length-1;i>=0;i--)if(Object.hasOwn(stack[i].raw||{},key))return stack[i].raw[key];return undefined;};
+ const arr=(stack,key)=>{const result=lookup(stack,key);if(!Array.isArray(result))throw Error('El bloque '+key+' no es una lista o condición.');return result;};
+ const fragment=xml=>{const d=parser.parseFromString('<w:root xmlns:w="'+WORD_NS+'">'+xml+'</w:root>','application/xml');if(d.getElementsByTagName('parsererror').length)throw Error('Contenido Word generado no válido.');return Array.from(d.documentElement.children).map(n=>doc.importNode(n,true));};
+ const mergeText=(nodes,start,end,replacement)=>{let offset=0,i0=-1,i1=-1,l=0,r=0;nodes.forEach((n,i)=>{const len=(n.textContent||'').length;if(i0<0&&start>=offset&&start<offset+len){i0=i;l=start-offset;}if(i1<0&&end>offset&&end<=offset+len){i1=i;r=end-offset;}offset+=len;});if(i0<0||i1<0)throw Error('No se puede sustituir un marcador Word fragmentado.');if(i0===i1)nodes[i0].textContent=nodes[i0].textContent.slice(0,l)+replacement+nodes[i0].textContent.slice(r);else{nodes[i0].textContent=nodes[i0].textContent.slice(0,l)+replacement;for(let i=i0+1;i<i1;i++)nodes[i].textContent='';nodes[i1].textContent=nodes[i1].textContent.slice(r);}nodes[i0].setAttribute('xml:space','preserve');};
+ const paraNodes=p=>Array.from(p.getElementsByTagNameNS(WORD_NS,'t')).filter(t=>{let n=t.parentNode;while(n&&n!==p&&n.localName!=='p')n=n.parentNode;return n===p;});
+ const fill=(text,stack)=>text.replace(/\{([a-z][a-z_0-9]*)\}/g,(_,k)=>{const value=lookup(stack,k);if(Array.isArray(value)||typeof value==='object'&&value!==null)throw Error('La variable '+k+' necesita un bloque.');return String(dynamicNum(value)??'');});
+ const removeTag=(node,tag)=>{for(const p of (node.localName==='p'?[node]:Array.from(node.getElementsByTagNameNS(WORD_NS,'p')))){const ts=paraNodes(p),txt=ts.map(n=>n.textContent).join(''),idx=txt.indexOf(tag);if(idx>=0)mergeText(ts,idx,idx+tag.length,'');}};
+ function renderNode(n,stack){
+  if(n.namespaceURI!==WORD_NS){renderChildren(n,stack);return;}
+  if(n.localName==='p'){
+   const ts=paraNodes(n),txt=ts.map(x=>x.textContent).join(''),trim=txt.trim();
+   const rawTag=/^\{([a-z][a-z_0-9]*)\}$/.exec(trim),raw=rawTag?rawLookup(stack,rawTag[1]):undefined;
+   if(raw!==undefined){
+    const key=rawTag[1];
+    if(key.startsWith('tabla_fotos_')&&raw){const owner=[...stack].reverse().find(s=>Object.hasOwn(s.raw||{},key));if(owner.usedPhotos.has(key))throw Error('Marcador de fotos repetido: '+key);owner.usedPhotos.add(key);}
+    const parent=n.parentNode;for(const child of fragment(raw))parent.insertBefore(child,n);parent.removeChild(n);
+    if(parent.localName==='tc'&&parent.lastElementChild?.localName==='tbl')parent.appendChild(doc.createElementNS(WORD_NS,'w:p'));
+    return;
+   }
+   if(trim==='{medida}'){
+    const item=[...stack].reverse().find(s=>Object.hasOwn(s,'medida'));
+    if(item?.medidaHtml){const parent=n.parentNode;for(const p of measureParagraphs(doc,item,'20'))parent.insertBefore(p,n);parent.removeChild(n);return;}
+   }
+   // Las condiciones y listas dentro de un único párrafo conservan su formato.
+   const inline=/\{#([a-z][a-z_0-9]*)\}([\s\S]*?)\{\/\1\}/g;
+   for(const m of [...txt.matchAll(inline)].reverse()){
+    const list=arr(stack,m[1]);
+    if(!list.length&&m[0].trim()===trim){n.remove();return;}
+    mergeText(ts,m.index,m.index+m[0].length,list.map(s=>fill(m[2],[...stack,s])).join('; '));
+   }
+   const current=ts.map(x=>x.textContent).join('');
+   for(const m of [...current.matchAll(dynamicMarker)].reverse()){
+    if(m[1])throw Error('Marcador de bloque sin pareja: '+m[0]);
+    const value=lookup(stack,m[2]);
+    if(m[2]==='indice_mapo'&&n.parentNode?.localName==='tc'){
+     const cell=n.parentNode,score=Number(value.toString().replace(',','.')),fill=score===0?null:score<=1.5?'00FF00':score<=5?'FFFF00':'FF0000';
+     let props=Array.from(cell.children).find(c=>c.localName==='tcPr');if(!props){props=doc.createElementNS(WORD_NS,'w:tcPr');cell.insertBefore(props,cell.firstChild);}
+     for(const sh of Array.from(props.children).filter(c=>c.localName==='shd'))sh.remove();
+     if(fill){const shade=doc.createElementNS(WORD_NS,'w:shd');shade.setAttributeNS(WORD_NS,'w:val','clear');shade.setAttributeNS(WORD_NS,'w:color','auto');shade.setAttributeNS(WORD_NS,'w:fill',fill);props.appendChild(shade);}
+    }
+    if(Array.isArray(value)||typeof value==='object'&&value!==null)throw Error('La variable '+m[2]+' necesita un bloque.');
+    mergeText(ts,m.index,m.index+m[0].length,String(dynamicNum(value)??''));
+   }
+   // Los cuadros de texto internos tienen sus propios párrafos.
+   for(const p of Array.from(n.getElementsByTagNameNS(WORD_NS,'p')))if(p.parentNode)renderNode(p,stack);
+   return;
+  }
+  renderChildren(n,stack);
+ }
+ function renderChildren(parent,stack){
+  const nodes=Array.from(parent.children);
+  for(let i=0;i<nodes.length;i++){
+   const n=nodes[i];if(n.parentNode!==parent)continue;
+   const candidate=n.localName==='tr'&&parent.localName==='tbl';
+   const text=candidate?wordText(n).trim():'';
+   const open= n.localName==='tr'?/\{#([a-z][a-z_0-9]*)\}/.exec(text):/^\{#([a-z][a-z_0-9]*)\}$/.exec(text);
+   if(!open){renderNode(n,stack);continue;}
+   const name=open[1],close='{/'+name+'}',start='{#'+name+'}',isRow=n.localName==='tr';
+   let j=i;
+   while(j<nodes.length&&!wordText(nodes[j]).includes(close))j++;
+   if(j===nodes.length)throw Error('Falta el cierre de '+start);
+   const list=arr(stack,name);
+   // Clonar filas completas o un tramo de párrafos/tablas consecutivos.
+   const source=nodes.slice(i+(isRow?0:1),j+(isRow?1:0));
+   for(const item of list){for(const model of source){
+    const cloned=model.cloneNode(true);if(isRow){removeTag(cloned,start);removeTag(cloned,close);}
+    parent.insertBefore(cloned,n);renderNode(cloned,[...stack,item]);
+   }}
+   for(const original of nodes.slice(i,j+1))if(original.parentNode===parent)parent.removeChild(original);
+   i=j;
+  }
+ }
+ // Procesar los bloques del cuerpo mediante un contenedor temporal: permite bucles anidados
+ // (planificación por unidad) y no conserva los párrafos de control.
+ function renderBody(parent,stack){
+  const nodes=Array.from(parent.children);
+  for(let i=0;i<nodes.length;i++){
+   const n=nodes[i];if(n.parentNode!==parent)continue;
+   const open=n.localName==='p'?/^\{#([a-z][a-z_0-9]*)\}$/.exec(wordText(n).trim()):null;
+   if(!open){renderNode(n,stack);continue;}
+   const key=open[1];let depth=1,j=i+1;
+   for(;j<nodes.length;j++){const p=nodes[j];if(p.localName!=='p')continue;const s=wordText(p).trim();if(s==='{#'+key+'}')depth++;if(s==='{/'+key+'}'&&!--depth)break;}
+   if(j===nodes.length)throw Error('Falta el cierre del bloque '+key);
+   for(const item of arr(stack,key)){
+    const temporary=doc.createElementNS(WORD_NS,'w:body');for(const m of nodes.slice(i+1,j))temporary.appendChild(m.cloneNode(true));
+    renderBody(temporary,[...stack,item]);while(temporary.firstChild)parent.insertBefore(temporary.firstChild,n);
+   }
+   nodes.slice(i,j+1).forEach(m=>m.parentNode===parent&&parent.removeChild(m));i=j;
+  }
+ }
+ const body=doc.getElementsByTagNameNS(WORD_NS,'body')[0];renderBody(body,[root]);
+ // Una sección final vacía no debe crear otra página tras la última firma.
+ const tail=Array.from(body.children),last=tail.at(-1),prev=tail.at(-2);
+ if(last?.localName==='sectPr'&&prev?.localName==='p'&&!wordText(prev).trim()){
+  const section=prev.getElementsByTagNameNS(WORD_NS,'sectPr')[0];
+  if(section){body.insertBefore(section.cloneNode(true),last);last.remove();prev.remove();}
+ }
+ for(const scope of scopes)for(const [k,v] of Object.entries(scope.raw))if(k.startsWith('tabla_fotos_')&&v&&!scope.usedPhotos.has(k))throw Error('Falta el marcador '+k+' para las fotografías de '+scope.unidad+'.');
+ // Reiniciar identificadores de dibujos, incluidos los elementos gráficos repetidos del modelo.
+ let drawing=1;for(const p of Array.from(doc.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing','docPr')))p.setAttribute('id',String(drawing++));
+ // Marcar los campos existentes del índice para que Word actualice los números de página.
+ for(const field of Array.from(doc.getElementsByTagNameNS(WORD_NS,'fldChar')))if(field.getAttributeNS(WORD_NS,'fldCharType')==='begin')field.setAttributeNS(WORD_NS,'w:dirty','true');
+ let xml=serializer.serializeToString(doc);
+ xml=preserveWordWhitespace(xml);
+ const leftovers=Array.from(parser.parseFromString(xml,'application/xml').getElementsByTagNameNS(WORD_NS,'p')).flatMap(p=>[...wordText(p).matchAll(dynamicMarker)].map(m=>m[0]));
+ if(leftovers.length)throw Error('Variables sin resolver: '+[...new Set(leftovers)].join(', '));
+ zip.file('word/document.xml',xml);zip.file(relPath,ctx.rels);zip.file('[Content_Types].xml',ctx.types);
+ const settings=zip.file('word/settings.xml');if(settings){let s=await settings.async('string');s=s.replace(/<w:updateFields\b[^>]*\/>/g,'').replace('</w:settings>','<w:updateFields w:val="true"/></w:settings>');zip.file('word/settings.xml',s);}
+ return zip.generateAsync({type:'blob',compression:'DEFLATE'});
+}
+
 async function generate(template,providedData,keepPlanning=false,studyForms=null){
  if(typeof JSZip==='undefined')throw Error('No se ha cargado el componente ZIP necesario para generar DOCX.');
  const zip=await JSZip.loadAsync(template),doc=zip.file('word/document.xml');
  if(!doc)throw Error('El documento seleccionado no es una plantilla DOCX compatible.');
- let xml=normalize(await doc.async('string')),d=providedData||reportData(),f=d.form||{},r=d.result||{};
+ const templateXml=await doc.async('string');
+ if(dynamicTemplate(templateXml)){const d=providedData||reportData();return generateDynamic(zip,[{...d,simulation:d.simulation??window.MAPOSimulation?.getReportResult?.()}]);}
+ let xml=normalize(templateXml),d=providedData||reportData(),f=d.form||{},r=d.result||{};
  if(f.ff_formulario_v2===true){window.MAPOFormation.sync(f,true);r=window.MAPOStudyIO.refreshCalculatedResult(f,r)||r;}
  xml=replaceUnitX(xml,f.unidad);
  xml=positionDescriptions(xml);
@@ -1849,6 +2083,8 @@ async function generateStudy(template){
   if(!Number.isFinite(Number(refreshed.mapo)))throw Error('Falta calcular el índice MAPO de la sala '+(room.name||i+1));
   return {form,result:refreshed,name:room.name||'Sala '+(i+1)};
  });
+ const dynamicZip=await JSZip.loadAsync(template);
+ if(dynamicTemplate(await dynamicZip.file('word/document.xml').async('string')))return generateDynamic(dynamicZip,valid.map((v,i)=>({...v,simulation:window.MAPOSimulation?.getReportResult?.(rooms[i])})));
  const docs=[];
  for(const room of valid)docs.push(await JSZip.loadAsync(await generate(template,room,true,valid.map(v=>v.form))));
  const main=docs[0],mainDoc=main.file('word/document.xml');
@@ -2006,10 +2242,10 @@ function createControls(){
  if(document.getElementById('mapoGenerateWord')){resetPreparedWord();return;}
  const wrap=document.createElement('div');
  wrap.className='registry-card';wrap.id='mapoGenerateWord';
- wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><p class="small">Primero se comprueban los datos y se genera el documento. Si su navegador permite elegir carpeta, podrá seleccionar la ubicación una vez preparado; en otros navegadores se descargará automáticamente.</p><div class="actions"><button type="button" id="mapoDownloadWord">Generar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
+ wrap.innerHTML='<h3>Generar informe Word</h3><p id="mapoWordScope">En estudios multisala se generará un único documento con todas las unidades, organizadas por apartados y sin resultado global.</p><label for="mapoWordFilename">Nombre del archivo Word</label><input id="mapoWordFilename" type="text" autocomplete="off" placeholder="MAPO_nombre_unidad.docx" aria-label="Nombre del informe Word"><label for="mapoWordTemplate">Plantilla Word (opcional)</label><input id="mapoWordTemplate" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><p class="small">Si seleccionas una plantilla editable de tu equipo, se utilizará para este informe; si no, se usa la plantilla oficial.</p><p class="small">Primero se comprueban los datos y se genera el documento. Si su navegador permite elegir carpeta, podrá seleccionar la ubicación una vez preparado; en otros navegadores se descargará automáticamente.</p><div class="actions"><button type="button" id="mapoDownloadWord">Generar Word</button></div><p id="mapoWordFeedback" role="status"></p>';
  host.appendChild(wrap);
  const reviewPanel=document.createElement('div');reviewPanel.id='mapoDescriptiveReview';wrap.append(reviewPanel);
- const input=wrap.querySelector('#mapoWordFilename');
+ const input=wrap.querySelector('#mapoWordFilename'),templateInput=wrap.querySelector('#mapoWordTemplate');
  const defaultName=()=>{
   const f=reportData().form||{};
   return 'MAPO_'+String(f.unidad||'estudio').replace(/[^\p{L}\p{N}_-]+/gu,'_')+'.docx';
@@ -2021,6 +2257,7 @@ function createControls(){
  let readyBlob=null,epoch=0;
  const setReady=blob=>{readyBlob=blob;button.textContent=blob?'Elegir ubicación y guardar Word':'Generar Word';};
  resetPreparedWord=()=>{epoch++;setReady(null);button.disabled=false;output.textContent='';reviewPanel.replaceChildren();};
+ templateInput.addEventListener('change',()=>resetPreparedWord());
  button.onclick=async()=>{
   const run=epoch,saving=readyBlob!==null;
   const current=()=>run===epoch&&!host.hidden;
@@ -2057,9 +2294,11 @@ function createControls(){
    if(review.warnings.length&&!await window.MAPODialog.confirm('Hay textos descriptivos sin revisar:\n'+review.warnings.map(x=>x.message).join('\n')+'\n\n¿Desea generar el informe de todas formas?')){if(current())output.textContent='Generación cancelada. Revise los apartados indicados.';return;}
    if(!current())return;
    output.textContent='Preparando documento...';
-   const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});
-   if(!response.ok)throw Error('La plantilla oficial no está disponible en la carpeta plantillas/ del programa.');
-   const blob=await generateStudy(await response.arrayBuffer());
+   const localTemplate=templateInput.files?.[0];
+   let template;
+   if(localTemplate){if(!/\.docx$/i.test(localTemplate.name))throw Error('Selecciona una plantilla Word con extensión .docx.');template=await localTemplate.arrayBuffer();}
+   else{const response=await fetch('plantillas/MAPO_Hospitalizacion.docx',{cache:'no-store'});if(!response.ok)throw Error('La plantilla oficial no está disponible en la carpeta plantillas/ del programa.');template=await response.arrayBuffer();}
+   const blob=await generateStudy(template);
    if(!current())return;
    if(!(blob instanceof Blob)||blob.size===0)throw Error('El documento generado está vacío.');
    if(typeof window.showSaveFilePicker==='function'){
@@ -2075,6 +2314,6 @@ function createControls(){
 
 function init(){createControls();const result=document.getElementById('result');if(result&&!result.querySelector('#openGeneratorFromResult')){const btn=document.createElement('button');btn.type='button';btn.id='openGeneratorFromResult';btn.className='secondary';btn.textContent='Generar informe Word';btn.onclick=()=>window.MAPOResultScreens?.showWord?.();result.querySelector('.section-heading .actions')?.appendChild(btn);}}
 function openGenerator(){return window.MAPOResultScreens?.showWord?.();}
-window.MAPOWordGenerator={generate,markers:allKeys,open:openGenerator,prepare:createControls,refreshFilename};
+window.MAPOWordGenerator={generate,generateStudy,markers:allKeys,open:openGenerator,prepare:createControls,refreshFilename};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
