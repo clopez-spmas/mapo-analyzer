@@ -1786,7 +1786,7 @@ const wordText=n=>Array.from(n.getElementsByTagNameNS(WORD_NS,'t')).map(t=>t.tex
 const dynamicMarker=/\{([#/%]?)([a-z][a-z_0-9]*)\}/g;
 const dynamicTemplate=xml=>{const d=new DOMParser().parseFromString(xml,'application/xml');return Array.from(d.getElementsByTagNameNS(WORD_NS,'p')).some(p=>wordText(p).trim()==='{#unidades}');};
 const dynamicYes=v=>v===true||v==='yes'?'Sí':v===false||v==='no'?'No':v??'';
-const dynamicNum=v=>v==null||v===''?'':typeof v==='number'?v.toLocaleString('es-ES',{maximumFractionDigits:2}):v;
+const dynamicNum=v=>v==null||v===''?'':typeof v==='number'?v.toLocaleString('es-ES',{maximumFractionDigits:1}):v;
 const dynamicRisk=n=>n===0?'AUSENTE':n<=1.5?'ACEPTABLE':n<=5?'MEDIO':'ALTO';
 const dynamicPoint=(v,reverse=false)=>v==null||v===''?'':(reverse?v===false:v===true)?'X':'—';
 const dynamicSum=(items,k)=>items.reduce((s,x)=>s+Number(x[k]||0),0);
@@ -1856,7 +1856,7 @@ function dynamicData(f,r,sim){
   ['banos_wc',6,['espacio','altura','barra','puerta','lateral','apertura'],'pmwc','Total de baños'],
   ['habitaciones',6,['entre','pies','seccion','bajo','sillon','obstaculos','altura_fija','barras','puerta','sin_ruedas'],'pmh','Total de habitaciones']
  ];
- const matrixDecimal=v=>v==null||v===''?'':Number(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const matrixDecimal=v=>v==null||v===''?'':Number(v).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
  const hygieneLabels=['¿Camilla para la ducha?','¿Bañera ergonómica (baño asistido) adecuada?','¿Ducha ergonómica (ducha asistida) adecuada?','¿Elevador para bañera fija?'];
  for(const [key,capacity,criteria,mean,totalLabel] of matrixModels){
   const items=a[key],pages=Math.max(1,Math.ceil(items.length/capacity));
