@@ -1,9 +1,9 @@
 /* Modelo guiado MAPO — preguntas de hospitalización. El cálculo pertenece exclusivamente a mapo_calculation_engine.js. */
 window.HOSPITALIZACION_QUESTIONS = window.HOSPITALIZACION_QUESTIONS || {
   fs: [
-    { id:'fs_elevadores', label:'¿Hay al menos 1 elevador utilizable por cada 8 pacientes no colaboradores (NC)?', help:'Cuente únicamente los elevadores utilizables para la elevación total. Compare su número con NC/8.', type:'yesno' },
+    { id:'fs_elevadores', label:'¿Hay al menos 1 elevador utilizable por cada 8 pacientes no colaboradores (NC)?', type:'yesno' },
     { id:'fs_camillas', label:'¿Hay al menos 1 camilla regulable por cada 8 pacientes NC y, cuando se utiliza para la transferencia cama-camilla, se acompaña de tabla, sábana deslizante, rollboard o equivalente?', help:'Contestar Sí/No únicamente en caso de valorar salas en hospitales. En el resto de situaciones, contestar No aplica', type:'yesno', allowNA:true },
-    { id:'fs_camas3', label:'¿Las camas regulables en altura con 3 nodos están disponibles para el 100% de los pacientes de la unidad?', help:'La suficiencia se cumple si esta condición es cierta para toda la unidad.', type:'yesno' },
+    { id:'fs_camas3', label:'¿Las camas regulables en altura con 3 nodos están disponibles para el 100% de los pacientes de la unidad?', type:'yesno' },
     { id:'fs_lta_total', label:'Número de levantamientos totales realizados con equipamiento de ayuda', help:'Incluya las tareas de levantamiento total realizadas con equipamiento de ayuda.', type:'number' },
     { id:'fs_st_total', label:'Número total de levantamientos totales evaluados', help:'Incluya todas las tareas de levantamiento total de pacientes consideradas en la evaluación.', type:'number' }
   ],
