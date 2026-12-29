@@ -76,7 +76,7 @@ function rowsFor(key,f,r){
  }
  if(key==='tabla_sillas'){
   const entries=f.wheelchairs?.entries||{};
-  const labels={large_wheel:'Silla de ruedas de ruedas grandes',small_wheel:'Silla de ruedas de ruedas pequeñas',electric:'Silla de ruedas eléctrica',shower:'Silla de ducha',shower_chair:'Silla de ducha'};
+  const labels={large_wheel:'Silla de ruedas de ruedas grandes',small_wheel:'Silla de ruedas de ruedas pequeñas',electric:'Silla de ruedas eléctrica',shower:'Silla de ducha',shower_chair:'Silla de ducha',...Object.fromEntries((f.wheelchairs?.custom||[]).filter(x=>x.id&&x.name).map(x=>[x.id,x.name]))};
   const lines=Object.entries(entries).filter(([,x])=>Number(x?.count)>0).map(([k,x])=>[
    labels[k]||k.replace(/_/g,' '),x.count,
    yes(x.brakes),yes(x.arms),yes(x.back),yes(x.width)
