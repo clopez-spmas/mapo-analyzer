@@ -623,13 +623,18 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
   await page.locator('[data-mob-turn="'+turn+'"]').click();
   await expect(row.locator('.mob-count')).toHaveCount(4);
   await expect(page.locator('[data-mob-id]:not([data-custom="true"])')).toHaveCount(15);
-  for(const id of ['head_bed','bed_turning','sit_to_stand','reposition_chair']){
+  for(const id of ['bed_turning','sit_to_stand']){
    const task=page.locator('[data-mob-id="'+id+'"]');
    await expect(task.locator('[data-mob-key="manualTotal"]')).toHaveCount(0);
    await expect(task.locator('[data-mob-column="Totales sin ayuda"]')).toHaveText('No aplica');
    await expect(task.locator('[data-mob-key="aidedTotal"]')).toHaveCount(0);
    await expect(task.locator('[data-mob-column="Totales con ayuda"]')).toHaveText('No aplica');
    await expect(task.locator('.mob-count')).toHaveCount(2);
+  }
+  for(const id of ['head_bed','reposition_chair']){
+   const task=page.locator('[data-mob-id="'+id+'"]');
+   await expect(task.locator('[data-mob-key="manualTotal"]')).toBeEditable();
+   await expect(task.locator('[data-mob-key="aidedTotal"]')).toBeEditable();
   }
   await expect(page.locator('[data-mob-id="move_up_bed"]')).toHaveCount(0);
   await expect(page.locator('[data-mob-id="sit_edge"] .mob-task-name')).toHaveText('De acostado a sentado en el borde de la cama');

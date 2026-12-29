@@ -24,7 +24,7 @@ const MOB_COLUMNS=[
  {key:'manualPartial',label:'Parciales sin ayuda',group:'Parciales',kind:'Sin ayuda'}
 ];
 const MOB_TURNS=['Mañana','Tarde','Noche'];
-const NO_TOTAL=new Set(['head_bed','bed_turning','sit_to_stand','reposition_chair','move_up_bed']);
+const NO_TOTAL=new Set(['bed_turning','sit_to_stand']);
 function mobEscape(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function customForTurn(d,turn){
  return (d.custom||[]).filter(x=>{
