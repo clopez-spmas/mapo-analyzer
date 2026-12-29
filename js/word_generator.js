@@ -970,13 +970,19 @@ function fillTemplateTables(xml,f,r){
  };
  // Tabla nueva del modelo: celdas físicas combinadas, no columnas lógicas.
  const staff=tables[4],srows=direct(staff,'tr'),sc=i=>cells(srows[i]);
- if(sc(3).length!==4||sc(7).length!==4||sc(9).length!==2)
+ if(sc(3).length!==4||sc(6).length!==4||sc(7).length!==4||sc(9).length!==2)
   throw Error('La estructura de personal no coincide con la plantilla revisada.');
  write(sc(3)[0],f.unidad||'');
  write(sc(3)[1],f.codigoSala??f.codigo??'');
  write(sc(3)[2],f.camas??'');
  if(f.auxEnfermeria!=null)write(sc(7)[0],f.auxEnfermeria);
  if(f.auxGeriatria!=null)write(sc(7)[1],f.auxGeriatria);
+ // Conservar el párrafo centrado, los bordes y el ancho de la tercera celda.
+ const otherHeading=direct(sc(6)[2],'p')[0],adjacentHeading=direct(sc(6)[1],'p')[0];
+ const otherRun=direct(adjacentHeading,'r')[0].cloneNode(true);
+ all(otherRun,'t')[0].textContent='Otros';
+ otherHeading.appendChild(otherRun);
+ write(sc(7)[2],f.otrosTrabajadoresMMP==null||f.otrosTrabajadoresMMP===''?0:f.otrosTrabajadoresMMP);
  if(f.personalLimitacionMMP!=null)write(sc(7)[3],f.personalLimitacionMMP);
  const displayDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));return m?m[3]+'/'+m[2]+'/'+m[1]:String(v||'');};
  const appendTo=(parent,value)=>{if(value==null||value==='')return;const p=parent.localName==='p'?parent:direct(parent,'p')[0];if(!p)return;const run=d.createElementNS(ns,'w:r'),t=d.createElementNS(ns,'w:t');t.textContent=' '+String(value);t.setAttribute('xml:space','preserve');run.appendChild(t);p.appendChild(run);};
