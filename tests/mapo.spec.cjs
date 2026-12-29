@@ -613,7 +613,7 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
  const module=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:/^Tareas de movilización$/})});
  await module.click();
  console.log('Movilizaciones: módulo abierto');
- const row=page.locator('[data-mob-id="head_bed"]');
+ const row=page.locator('[data-mob-id="bed_wheelchair"]');
  await expect(row).toHaveCount(0);
  // Simula un estudio antiguo con una personalizada que pertenecía a una sola categoría.
  await page.evaluate(()=>{window.formData.mobilizations={entries:{custom_legacy:{manualTotal:[0,0,0],manualPartial:[0,0,0],aidedTotal:[3,0,0],aidedPartial:[0,0,0]}},custom:[{id:'custom_legacy',name:'Personalizada anterior',scope:'aidedTotal_0',category:'aidedTotal',turn:0}]};});
@@ -622,7 +622,14 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
   console.log('Movilizaciones: turno '+turn);
   await page.locator('[data-mob-turn="'+turn+'"]').click();
   await expect(row.locator('.mob-count')).toHaveCount(4);
-  await expect(page.locator('[data-mob-id]:not([data-custom="true"])')).toHaveCount(16);
+  await expect(page.locator('[data-mob-id]:not([data-custom="true"])')).toHaveCount(15);
+  for(const id of ['head_bed','bed_turning','sit_to_stand','reposition_chair']){
+   const task=page.locator('[data-mob-id="'+id+'"]');
+   await expect(task.locator('[data-mob-key="manualTotal"]')).toHaveCount(0);
+   await expect(task.locator('[data-mob-column="Totales sin ayuda"]')).toHaveText('No aplica');
+   await expect(task.locator('.mob-count')).toHaveCount(3);
+  }
+  await expect(page.locator('[data-mob-id="move_up_bed"]')).toHaveCount(0);
   await expect(page.locator('[data-mob-id="sit_edge"] .mob-task-name')).toHaveText('De acostado a sentado en el borde de la cama');
   await expect(page.locator('[data-mob-id="roll_bed"],[data-mob-id="floor_recovery"],[data-mob-id="bed_exam"],[data-mob-id="exam_bed"]')).toHaveCount(0);
 
@@ -656,7 +663,7 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
  await page.locator('[data-mob-turn="0"]').click();
  for(let i=0;i<keys.length;i++)await expect(row.locator('[data-mob-key="'+keys[i]+'"]')).toHaveValue(String(i+1));
  await expect(page.locator('[data-custom="true"]').last().locator('.mob-custom-name')).toHaveValue('Transferencia personalizada');
- const arr=await page.evaluate(()=>window.formData.mobilizations.entries.head_bed);
+ const arr=await page.evaluate(()=>window.formData.mobilizations.entries.bed_wheelchair);
  expect(arr).toEqual({aidedTotal:[1,5,9],manualTotal:[2,6,10],aidedPartial:[3,7,11],manualPartial:[4,8,12]});
  await page.screenshot({path:info.outputPath('movilizaciones-turno.png'),fullPage:true});
  // Tras guardar/cambiar de unidad, los valores y personalizadas siguen separados.
