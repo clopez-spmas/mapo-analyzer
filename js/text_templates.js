@@ -141,7 +141,7 @@ function mountPhotos(host,record,key){
  const cell=()=>{const el=document.createElement('div');el.className='mapo-photo-cell';return el;};
  function dirty(){window.MAPOCloseGuard?.markDirty();}
  async function imageData(file){
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024)throw Error('Seleccione una imagen JPEG, PNG o WebP de hasta 25 MB.');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024)throw Error('Selecciona una imagen JPEG, PNG o WebP de hasta 25 MB.');
   const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo procesar la imagen.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',0.82);}finally{URL.revokeObjectURL(url);}
  }
  // Igual que en equipos mayores: añadir crea una fila vacía, no abre el selector.
@@ -151,7 +151,7 @@ function mountPhotos(host,record,key){
  function rowInput(photo){return rows.querySelector('[data-photo-index="'+photos.indexOf(photo)+'"] input[type="file"]');}
  async function ingest(files,target){
   if(!files.length)return;
-  if(files.length!==1){status.textContent='Seleccione o arrastre una sola fotografía por fila.';return;}
+  if(files.length!==1){status.textContent='Selecciona o arrastre una sola fotografía por fila.';return;}
   try{
    const imagen=await imageData(files[0]);if(!panel.isConnected)return;
    if(!target)target=addRow();
@@ -292,7 +292,7 @@ function mount(host,key,f,legacyKey){
   const t=mandatoryTemplate,parts=splitTemplate(t),raw=currentValues(),effective=justifiedValues(raw,record),result=resolve(t,effective),left=resolve(parts.before,effective),right=resolve(parts.after,effective);
   // Montar el desplegable exclusivamente cuando existe texto automático real.
   if(left.text.trim()||right.text.trim()){if(!generated.isConnected)section.insertBefore(generated,editorHeader);}else generated.remove();
-  editorLabel.textContent=parts.mandatory?'Complete este apartado. El texto introducido se incorporará automáticamente al informe Word.':'Redacción complementaria del técnico';
+  editorLabel.textContent=parts.mandatory?'Completa este apartado. El texto introducido se incorporará automáticamente al informe Word.':'Redacción complementaria del técnico';
   before.hidden=!left.text.trim();before.textContent=left.text;before.style.background=left.pending.length?'#fff3d6':'#f1f5fa';
   after.hidden=!right.text.trim();after.textContent=right.text;after.style.background=right.pending.length?'#fff3d6':'#f1f5fa';
   const candidates=[...new Set([...resolve(t,raw).pending,...resolve(record.texto||'',raw).pending])].filter(k=>justifiable.has(k)),fingerprint=candidates.join('|');
