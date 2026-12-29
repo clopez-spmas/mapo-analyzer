@@ -11,14 +11,21 @@ const STANDARD_MEASURES={
  "ff": "Programar una formación específica teórico-práctica, de una duración mínima de 6 horas (al menos 3 horas prácticas), dirigida a todo el personal expuesto a la movilización de personas, conforme a los criterios establecidos en la metodología MAPO.\n\nLa formación deberá centrarse en la correcta selección y utilización de los equipos de ayuda mayores y menores, en función del grado de colaboración del residente y del tipo de movilización o transferencia a realizar, con el objetivo de evitar los levantamientos manuales y minimizar la sobrecarga biomecánica del personal.\n\nAsimismo, se deberá verificar periódicamente la eficacia de la formación mediante la observación directa de los procedimientos de trabajo y del uso efectivo y correcto de los equipos de ayuda durante las movilizaciones."
 };
 function addStandardMeasures(p,improved){
- for(const factor of improved){
-  const medida=STANDARD_MEASURES[factor];if(!medida)continue;
-  const managed=p.medidasEstandarizadas||(p.medidasEstandarizadas={});
-  if(managed[factor])continue;
-  if(!p.medidas.some(m=>m.factorSimulado===factor||m.medida===medida))p.medidas.push({medida,origen:'Simulación MAPO',factorSimulado:factor});
-  managed[factor]=true;
-  window.MAPOCloseGuard?.markDirty();
+ const active=new Set(improved.filter(f=>Object.hasOwn(STANDARD_MEASURES,f)));
+ const managed=p.medidasEstandarizadas||(p.medidasEstandarizadas={});
+ let changed=false;
+ p.medidas=p.medidas.filter(m=>{
+  if(m.origen==='Simulación MAPO'&&Object.hasOwn(STANDARD_MEASURES,m.factorSimulado)&&!active.has(m.factorSimulado)){changed=true;return false;}
+  return true;
+ });
+ for(const factor of Object.keys(STANDARD_MEASURES)){
+  if(!active.has(factor)){if(Object.hasOwn(managed,factor)){delete managed[factor];changed=true;}continue;}
+  if(!p.medidas.some(m=>m.origen==='Simulación MAPO'&&m.factorSimulado===factor)){
+   p.medidas.push({medida:STANDARD_MEASURES[factor],origen:'Simulación MAPO',factorSimulado:factor});changed=true;
+  }
+  if(!managed[factor]){managed[factor]=true;changed=true;}
  }
+ if(changed)window.MAPOCloseGuard?.markDirty();
 }
 function capture(){
  const p=state(),host=screen();if(!host||host.hidden)return;
