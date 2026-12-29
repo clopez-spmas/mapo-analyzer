@@ -1015,7 +1015,7 @@ test('FA: ayuda de la segunda pregunta',async({page})=>{
  await page.locator('[data-study="hospitalizacion"]').click();
  await page.locator('[data-room-name="0"]').fill('Centro');
  await page.locator('#roomSetupNext').click();
- await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Factor de ayudas menores (FA)'})}).click();
+ await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda menores'})}).click();
  const trigger=page.locator('[data-question-help="fa_dos"]'),box=page.locator('#qhelp_fa_dos');
  await expect(box).toBeHidden();
  await trigger.click();
