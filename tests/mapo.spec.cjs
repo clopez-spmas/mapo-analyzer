@@ -87,6 +87,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
    await cards.nth(i).click();
    await expect(page.locator('#formContainer')).toBeVisible();
    await expect(page.locator('#formContainer .dashboard-grid')).toHaveCount(0);
+   await expect(page.locator('#formContainer [data-partial-factor], #formContainer #bathPartialFamb')).toHaveCount(0);
    if(i===0){await expect(page.locator('#formContainer [data-text-template]')).toHaveCount(0);await expect(page.getByRole('button',{name:'Mostrar texto modelo',exact:true})).toHaveCount(0);}
 
    if(await page.locator('[data-patient-help="colaborador"]').count()){
@@ -1000,7 +1001,7 @@ test('Pantallas de resultados, simulación, planificación e informe: encabezado
    const dialog=page.getByRole('dialog');
    await expect(dialog).toBeVisible();
    await expect(dialog).toContainText('Las medidas propuestas irán encaminadas a reducir los factores multiplicadores del índice MAPO que más han penalizado. La/s medida/s propuesta/s deben reducir el riesgo a aceptable (comprobarlo recalculando el índice con las mejoras propuestas).');
-   await expect(dialog).toContainText('También se pueden proponer como recomendaciones aquellos aspectos marcados en las fichas como descriptivos (no se consideran a la hora de obtener los multiplicadores).');
+   await expect(dialog).toContainText('También se pueden proponer recomendaciones sobre otros aspectos observados en la evaluación.');
    await expect(dialog.locator('strong')).toHaveText('más han penalizado');
    await dialog.getByRole('button',{name:'Aceptar'}).click();
    await expect(dialog).toHaveCount(0);

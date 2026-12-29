@@ -43,7 +43,7 @@ function draw(selectSimulation=false){
  html+='<div class="actions"><button type="button" class="secondary" id="planSaveJson">Guardar estudio JSON</button><button type="button" class="secondary" id="planReturnBottom">Volver a resultados</button></div>';
  html+='<div class="actions mapo-sequence-navigation"><button type="button" class="secondary" id="planPrevious">Anterior</button><button type="button" class="secondary" id="planNext">Siguiente</button></div>';
  host.innerHTML=html;
- host.querySelector('#planHelp').onclick=()=>window.MAPODialog.alert("Las medidas propuestas irán encaminadas a reducir los factores multiplicadores del índice MAPO que más han penalizado. La/s medida/s propuesta/s deben reducir el riesgo a aceptable (comprobarlo recalculando el índice con las mejoras propuestas).\n\nTambién se pueden proponer como recomendaciones aquellos aspectos marcados en las fichas como descriptivos (no se consideran a la hora de obtener los multiplicadores).",'más han penalizado');
+ host.querySelector('#planHelp').onclick=()=>window.MAPODialog.alert("Las medidas propuestas irán encaminadas a reducir los factores multiplicadores del índice MAPO que más han penalizado. La/s medida/s propuesta/s deben reducir el riesgo a aceptable (comprobarlo recalculando el índice con las mejoras propuestas).\n\nTambién se pueden proponer recomendaciones sobre otros aspectos observados en la evaluación.",'más han penalizado');
  host.querySelectorAll('[data-plan-field],[data-plan-meta]').forEach(e=>e.addEventListener('input',capture));
  if(window.MAPOTextTemplates?.richEditor)host.querySelectorAll('textarea[data-plan-field="medida"]').forEach(area=>{
   const measure=p.medidas[Number(area.dataset.planIndex)];

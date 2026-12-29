@@ -10,7 +10,7 @@
   const keyFor=k=>k==='bath'?'bathTypes':'wcTypes';
   const titleFor=k=>k==='bath'?'Baños para higiene':'Baños con WC';
   const factorFor=k=>k==='bath'?'PMB':'PMWC';
-  const help={bath:'Estas son las características que puntúan en PMB. Los datos descriptivos se mantienen separados.',wc:'Estas son las características que puntúan en PMWC. La apertura hacia dentro es un dato descriptivo.'};
+  const help={bath:'Estas son las características que puntúan en PMB.',wc:'Estas son las características que puntúan en PMWC.'};
 
   const hygieneAidKinds=[
     ['camillaDucha','Camilla para la ducha'],
@@ -25,7 +25,7 @@
   }
   function renderHygieneAids(){
     const d=hygieneAidsData(),extras=formData.ayudasHigieneAdicionales||[];
-    return '<section class="registry-card"><h3>Ayudas para la higiene del paciente</h3><p>Información complementaria. No modifica PMB ni Famb.</p><div class="hygiene-aid-scroll"><table class="hygiene-aid-table"><colgroup><col><col class="hygiene-presence-col"><col class="hygiene-count-col"></colgroup><thead><tr><th scope="col">Ayuda</th><th scope="col">Presencia</th><th scope="col">Número</th></tr></thead><tbody>'+
+    return '<section class="registry-card"><h3>Ayudas para la higiene del paciente</h3><div class="hygiene-aid-scroll"><table class="hygiene-aid-table"><colgroup><col><col class="hygiene-presence-col"><col class="hygiene-count-col"></colgroup><thead><tr><th scope="col">Ayuda</th><th scope="col">Presencia</th><th scope="col">Número</th></tr></thead><tbody>'+
       hygieneAidKinds.map(([key,label])=>hygieneRow(key,label,d[key]||{},false)).join('')+
       extras.map((v,i)=>hygieneRow('extra_'+i,v.descripcion||'Ayuda adicional',v,true)).join('')+
       '</tbody></table></div><button type="button" class="secondary" id="addHygieneAid">+ Añadir otra ayuda</button></section>';
@@ -102,7 +102,7 @@
     const container=document.getElementById('formContainer');
     const title=titleFor(kind);
     document.getElementById('studyDescription').textContent=`${MAPO_STUDIES[selectedStudy].description} · Paso ${mapoScreenNumber(selectedStudy,currentStep,kind)} de ${mapoScreenTotal(selectedStudy)}: ${title}`;
-    container.innerHTML=`<div class="bath-screen-header"><div><h3>${title}</h3><p>${kind==='bath'?'Registre aquí exclusivamente los baños destinados a la higiene del paciente.':'Registre aquí exclusivamente los baños con WC.'}</p></div><div class="bath-screen-step">${kind==='bath'?'Pantalla 1 de 2':'Pantalla 2 de 2'}</div></div><div class="bath-screen-tabs"><button type="button" class="secondary ${kind==='bath'?'active':''}" data-bath-sub="0">Baños para higiene</button><button type="button" class="secondary ${kind==='wc'?'active':''}" data-bath-sub="1">Baños con WC</button></div><div id="bathRegistryHost">${renderRegistry(kind)}</div>${kind==='bath'?renderHygieneAids():''}${kind==='wc'?'<div class="bath-famb-note">El cálculo completo de Famb se realizará cuando también esté disponible PMH.</div><div class="partial-factor-box"><button type="button" class="secondary" id="bathPartialFamb">Cálculo parcial de Famb</button><div id="partial_famb" class="schedule-preview" hidden></div></div>':''}`;
+    container.innerHTML=`<div class="bath-screen-header"><div><h3>${title}</h3><p>${kind==='bath'?'Registre aquí exclusivamente los baños destinados a la higiene del paciente.':'Registre aquí exclusivamente los baños con WC.'}</p></div><div class="bath-screen-step">${kind==='bath'?'Pantalla 1 de 2':'Pantalla 2 de 2'}</div></div><div class="bath-screen-tabs"><button type="button" class="secondary ${kind==='bath'?'active':''}" data-bath-sub="0">Baños para higiene</button><button type="button" class="secondary ${kind==='wc'?'active':''}" data-bath-sub="1">Baños con WC</button></div><div id="bathRegistryHost">${renderRegistry(kind)}</div>${kind==='bath'?renderHygieneAids():''}${kind==='wc'?'<div class="bath-famb-note">El cálculo completo de Famb se realizará cuando también esté disponible PMH.</div>':''}`;
 
     container.querySelectorAll('[data-bath-lateral-help]').forEach(btn=>btn.onclick=()=>window.MAPODialog.alert("Es suficiente disponer de un espacio lateral libre de al menos 80 cm (≥ 80 cm) en uno de los lados del inodoro para permitir el acercamiento de una silla de ruedas o realizar una transferencia lateral."));
     container.querySelectorAll('[data-bath-bar-help]').forEach(btn=>btn.onclick=()=>window.MAPODialog.alert("La inadecuación de la barra de apoyo puede deberse a su ausencia, a que sea fija (no abatible o extraíble) o a que su altura o distancia al WC dificulten la movilización del paciente."));
@@ -123,7 +123,6 @@
     }
     read(kind);
 
-    if(kind==='wc')document.getElementById('bathPartialFamb').onclick=calculatePartialFamb;
 
     document.getElementById('previousStep').hidden=currentStep===0;
     document.getElementById('nextStep').hidden=false;
