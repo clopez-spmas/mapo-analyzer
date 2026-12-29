@@ -41,6 +41,6 @@ function markMapoDirty(){mapoHasUnsavedChanges=true;}
 function clearMapoDirty(){mapoHasUnsavedChanges=false;}
 document.addEventListener('input',markMapoDirty,true);
 document.addEventListener('change',markMapoDirty,true);
-window.addEventListener('beforeunload',e=>{if(!mapoHasUnsavedChanges)return;e.preventDefault();e.returnValue='';});
+window.addEventListener('beforeunload',e=>{if(!(window.MAPOBackup?.hasUnsavedChanges?.()??mapoHasUnsavedChanges))return;e.preventDefault();e.returnValue='';});
 window.MAPOCloseGuard={markDirty:markMapoDirty,clearDirty:clearMapoDirty};
 })();
