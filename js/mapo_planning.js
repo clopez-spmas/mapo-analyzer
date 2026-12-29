@@ -38,7 +38,7 @@ function draw(selectSimulation=false){
  const changes=(selectSimulation&&window.MAPOSimulation?.getProposedChanges?.()||[]).filter(c=>!(improved.includes(c.factor)&&STANDARD_MEASURES[c.factor]));
  let html='<div class="section-heading"><div class="step-title-row"><h2>Planificación de la prevención</h2><button type="button" class="help-trigger" id="planHelp" aria-label="Ayuda sobre planificación preventiva" aria-haspopup="dialog">?</button></div></div>';
  html+='<div class="actions"><button type="button" class="secondary" id="returnPlanResults">← Volver a resultados</button><button type="button" id="planAdd">+ Añadir medida</button></div>';
- if(changes.length)html+='<div class="registry-card"><h3>Seleccionar mejoras de la simulación</h3><p>Las modificaciones simuladas son propuestas, no medidas implantadas. Seleccione cuáles desea añadir; después podrá concretar el texto de la medida.</p>'+changes.map((c,i)=>'<label style="display:block"><input type="checkbox" data-plan-sim="'+i+'"> '+esc(c.description)+'</label>').join('')+'<button type="button" id="planImport">Incorporar seleccionadas</button></div>';
+ if(changes.length)html+='<div class="registry-card"><h3>Seleccionar mejoras de la simulación</h3><p>Las modificaciones simuladas son propuestas, no medidas implantadas. Selecciona cuáles quieres añadir; después podrás concretar el texto de la medida.</p>'+changes.map((c,i)=>'<label style="display:block"><input type="checkbox" data-plan-sim="'+i+'"> '+esc(c.description)+'</label>').join('')+'<button type="button" id="planImport">Incorporar seleccionadas</button></div>';
 
 
  html+='<div class="plan-measures" style="display:grid;gap:20px;margin:20px 0;">'+
