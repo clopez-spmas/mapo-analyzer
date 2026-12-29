@@ -87,7 +87,7 @@ function readHelpEquipment(d){
 }
 function read(){
  const step=getStep(),d=ensure();
- if(step?.custom==='reportDescription'){const e=$('mapoReportDescription');if(e)d[step.reportKey]=e.value;}
+ if(step?.custom==='reportDescription'){const e=$('mapoReportDescription');if(e)d[step.reportKey]=e.value;if(step.questionGroup==='ff')window.MAPOFormation.capture($('formContainer'),formData,false);}
  if(step?.custom==='reportEquipment'||step?.custom==='reportMinorAids'){
   d.equipos=d.equipos||[];
   document.querySelectorAll('[data-equipo-modelo]').forEach(e=>{const i=Number(e.dataset.equipoModelo);if(d.equipos[i])d.equipos[i].modelo=e.value;});
@@ -112,6 +112,7 @@ function renderDescription(step){
  else {
  const area=document.createElement('textarea');area.id='mapoReportDescription';area.rows=12;area.style.width='100%';area.value=d[step.reportKey]||'';$('formContainer').append(area);area.addEventListener('input',read);
  }
+ if(step.questionGroup==='ff'){const host=$('formContainer');host.insertAdjacentHTML('beforeend',window.MAPOFormation.render(formData,renderQuestion));window.MAPOFormation.bind(host,formData);}
  bindHelp();
 }
 // Los estudios anteriores podían contener una segunda galería de equipos mayores.
@@ -211,7 +212,7 @@ window.renderStep=function(){
 };
 window.saveStep=function(){
  const step=getStep();
- if(step?.custom==='reportDescription'||step?.custom==='reportEquipment'||step?.custom==='reportMinorAids'){read();readCombinedFactor(step,true);return;}
+ if(step?.custom==='reportDescription'||step?.custom==='reportEquipment'||step?.custom==='reportMinorAids'){read();if(step.questionGroup==='ff')window.MAPOFormation.capture($('formContainer'),formData,true);else readCombinedFactor(step,true);return;}
  return prevSave();
 };
 window.MAPOReportDescriptions={capture:read,render:step=>{if(step?.custom==='reportDescription'){renderDescription(step);return true;}if(step?.custom==='reportEquipment'){renderEquipment();return true;}if(step?.custom==='reportMinorAids'){renderMinorAidsScreen();return true;}return false;}};
