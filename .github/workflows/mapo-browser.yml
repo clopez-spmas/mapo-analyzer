@@ -52,19 +52,25 @@ jobs:
         with:
           name: evidencias-mapo
           path: test-results/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: /tmp/mapo-site
   publicar:
-    needs: navegador
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Preparar archivos publicables
+        run: |
+          mkdir -p /tmp/mapo-site
+          git archive HEAD | tar -x -C /tmp/mapo-site
+          python3 scripts/prepare_pages.py /tmp/mapo-site "$GITHUB_SHA"
+          rm -rf /tmp/mapo-site/.github /tmp/mapo-site/tests
+          rm -f /tmp/mapo-site/scripts/prepare_pages.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/mapo-site
       - uses: actions/deploy-pages@v4
         id: deployment
-      - uses: actions/checkout@v4
       - name: Verificar archivos publicados
         run: |
           mkdir -p /tmp/mapo-expected
