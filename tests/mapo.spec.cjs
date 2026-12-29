@@ -757,7 +757,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  await expect(page.getByRole('heading',{name:'Equipos de ayuda mayores',exact:true})).toBeVisible();
  const camillas=page.locator('input[name="fs_camillas"][value="No aplica"]');
  await page.locator('[data-question-help="fs_camillas"]').click();
- await expect(page.locator('#qhelp_fs_camillas')).toHaveText('Contestar únicamente en caso de valorar salas en hospitales.');
+ await expect(page.locator('#qhelp_fs_camillas')).toHaveText('Contestar Sí/No únicamente en caso de valorar salas en hospitales. En el resto de situaciones, contestar No aplica');
  await page.locator('[data-question-help="fs_camillas"]').click();
  await camillas.check();
  expect(await page.evaluate(()=>window.formData.fs_camillas)).toBe('No aplica');
