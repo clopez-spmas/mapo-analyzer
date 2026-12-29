@@ -143,6 +143,6 @@ function proposedChanges(){
  const changes=[...flattenChanges(s.baseData,s.simulationData),...simulationChanges(s.baseData,s.simulationData)];
  return changes.map(c=>({description:labelChange(c)+': '+formatChangeValue(c.from,c.path,c.percent)+' → '+formatChangeValue(c.to,c.path,c.percent),source:'Simulación MAPO',factor:changeFactor(c.path)}));
 }
-window.MAPOSimulation={open,capture,close:restoreResults,getImprovedFactors:improvedFactors,getReportResult:()=>{const s=currentSimulation();if(!s)return null;try{const result=calc(s.simulationData,false);return Number.isFinite(result.mapo)?{mapo:result.mapo}:null;}catch(e){return null;}},getProposedChanges:proposedChanges};
+window.MAPOSimulation={open,capture,close:restoreResults,getImprovedFactors:improvedFactors,getReportResult:(room)=>{const stored=room?savedSimulations.get(room):currentSimulation(),s=stored?.simulationChanged?stored:null;if(!s)return null;try{const result=calc(s.simulationData,false);return Number.isFinite(result.mapo)?{mapo:result.mapo}:null;}catch(e){return null;}},getProposedChanges:proposedChanges};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })();
