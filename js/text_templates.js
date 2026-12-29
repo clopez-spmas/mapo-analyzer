@@ -254,6 +254,7 @@ function mount(host,key,f,legacyKey){
  const owner=key==='centro'&&mr?.rooms?.length&&mr.active!==0?(mr.rooms[0].formData||(mr.rooms[0].formData={})):f;
  const d=owner.informeDescriptivo||(owner.informeDescriptivo={}),records=d.textosModelo||(d.textosModelo={});
  const record=records[key]||(records[key]={...recordFor(owner,key)});record.texto=String(record.texto||'');
+ if(record.revisado||record.texto.trim()||String(record.html||'').trim())record.modeloInicializado=true;
  const section=document.createElement('section');section.dataset.textTemplate=key;section.className='registry-card';section.style.marginTop='16px';
  const title=document.createElement('h3');title.textContent=sectionNames[key]||'Descripción complementaria';
  if(key==='unidad'&&f.unidad)title.textContent+=': '+f.unidad;
@@ -262,28 +263,19 @@ function mount(host,key,f,legacyKey){
  const before=makeFixed(),after=makeFixed();before.textContent='Cargando texto protegido…';after.hidden=true;
  const area=document.createElement('textarea');area.rows=10;area.style.width='100%';area.value=record.texto;
  const editorLabel=document.createElement('h4');editorLabel.textContent='Redacción complementaria del técnico';
- const modelPanel=document.createElement('div');modelPanel.hidden=true;modelPanel.style.margin='10px 0';const modelBody=document.createElement('div');modelBody.hidden=true;modelBody.style.display='none';
- const summary=document.createElement('button');summary.type='button';summary.className='secondary';summary.textContent='Mostrar texto modelo';summary.setAttribute('aria-expanded','false');summary.onclick=()=>{const show=modelBody.hidden;modelBody.hidden=!show;modelBody.style.display=show?'block':'none';summary.textContent=show?'Ocultar texto modelo':'Mostrar texto modelo';summary.setAttribute('aria-expanded',String(show));};
- const modelView=document.createElement('div');modelView.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border:1px solid #ccd5df;border-radius:6px;margin:8px 0;user-select:text';
- const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Añadir texto modelo completo';
- const modelHelp=document.createElement('button');modelHelp.type='button';modelHelp.className='help-trigger';modelHelp.textContent='?';modelHelp.setAttribute('aria-label','Ayuda sobre el texto modelo');modelHelp.setAttribute('aria-expanded','false');
- const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.id='help_modelo_'+key;modelHelp.dataset.help='modelo_'+key;modelHelp.setAttribute('aria-controls',modelHelpBox.id);modelHelpBox.textContent="Adapte el texto de ejemplo a la empresa evaluada.";
+ const editorHeader=document.createElement('div');editorHeader.className='step-title-row';
+ const modelHelp=document.createElement('button');modelHelp.type='button';modelHelp.className='help-trigger';modelHelp.textContent='?';modelHelp.hidden=true;modelHelp.style.display='none';modelHelp.setAttribute('aria-label','Ayuda sobre el texto modelo');modelHelp.setAttribute('aria-expanded','false');
+ const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.id='help_modelo_'+key;modelHelp.dataset.help='modelo_'+key;modelHelp.setAttribute('aria-controls',modelHelpBox.id);modelHelpBox.textContent='Adapte el texto de ejemplo a la empresa evaluada.';
  modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
- const modelHeader=document.createElement('div');modelHeader.hidden=true;modelHeader.style.display='none';
- modelHeader.style.cssText='display:none;margin:10px 0';const controls=document.createElement('div');controls.className='step-title-row';controls.append(summary,modelHelp,modelHelpBox);modelHeader.append(controls,modelPanel);
-
- const copyButton=document.createElement('button');copyButton.type='button';copyButton.className='secondary';copyButton.textContent='Copiar texto modelo';copyButton.style.marginRight='8px';
- copyButton.onclick=async()=>{try{await navigator.clipboard.writeText(modelView.textContent);copyButton.textContent='Texto copiado';setTimeout(()=>{copyButton.textContent='Copiar texto modelo';},2000);}catch(e){const range=document.createRange();range.selectNodeContents(modelView);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyButton.textContent='Texto seleccionado: pulse Ctrl+C o Cmd+C';}};
- modelBody.append(modelView,copyButton,button);modelPanel.append(modelBody);
+ editorHeader.append(editorLabel,modelHelp,modelHelpBox);
  const status=document.createElement('p');status.setAttribute('role','status');
  const check=document.createElement('input');check.type='checkbox';check.checked=!!record.revisado;
  const label=document.createElement('label');label.className='mapo-text-reviewed';const reviewText=document.createElement('span');reviewText.textContent='Marcar texto como revisado';label.append(check,reviewText);
- function save(){record.texto=area.value;record.html=area.dataset.richHtml||'';record.revisado=false;check.checked=false;if(legacyKey)d[legacyKey]=area.value;window.MAPOCloseGuard?.markDirty();}
+ function save(){record.modeloInicializado=true;record.texto=area.value;record.html=area.dataset.richHtml||'';record.revisado=false;check.checked=false;if(legacyKey)d[legacyKey]=area.value;window.MAPOCloseGuard?.markDirty();}
  function currentForms(){return (window.MAPOMultiRoom?.state?.rooms||[]).map((r,i)=>i===window.MAPOMultiRoom.state.active?f:r.formData||{});}
  function currentValues(){const forms=currentForms();return values(key==='centro'?(forms[0]||owner):f,forms.length?forms:[f]);}
  const rich=richEditor(area,save,currentValues());rich.setText(record.texto,record.html);area.dataset.richHtml=record.html||'';
  area.addEventListener('input',save);check.addEventListener('change',()=>{refresh();record.revisado=check.checked;window.MAPOCloseGuard?.markDirty();});
- let model='';button.onclick=()=>{if(model.trim()){rich.appendText(model);status.textContent='Modelo añadido. Revise y adapte el contenido antes de marcarlo como revisado.';refresh();}};
  const reasons=document.createElement('div');
  const generated=document.createElement('details');generated.open=false;const generatedTitle=document.createElement('summary');generatedTitle.textContent='Consultar texto automático del informe (datos del estudio). Este texto se incorporará al informe de forma automática';generated.append(generatedTitle,before,after);if(key==='centro'){
  const titleRow=document.createElement('div');titleRow.className='step-title-row';
@@ -292,14 +284,14 @@ function mount(host,key,f,legacyKey){
  help.onclick=()=>{helpBox.hidden=!helpBox.hidden;helpBox.style.display=helpBox.hidden?'none':'block';help.setAttribute('aria-expanded',String(!helpBox.hidden));};
  titleRow.append(title,help,helpBox);section.append(titleRow);
  }else if(key==='unidad'||(key!=='centro_unico'&&!host.querySelector(':scope > .step-title-row > h3')))section.append(title);
-  section.append(editorLabel,modelHeader,area,rich.wrapper,reasons,label,status);host.append(section);
+  section.append(editorHeader,area,rich.wrapper,reasons,label,status);host.append(section);
  if(['instalaciones','menores','sillas'].includes(key))mountPhotos(section,record,key);
  let mandatoryTemplate=null;
  function refresh(){
   if(mandatoryTemplate===null)return;
   const t=mandatoryTemplate,parts=splitTemplate(t),raw=currentValues(),effective=justifiedValues(raw,record),result=resolve(t,effective),left=resolve(parts.before,effective),right=resolve(parts.after,effective);
   // Montar el desplegable exclusivamente cuando existe texto automático real.
-  if(left.text.trim()||right.text.trim()){if(!generated.isConnected)section.insertBefore(generated,editorLabel);}else generated.remove();
+  if(left.text.trim()||right.text.trim()){if(!generated.isConnected)section.insertBefore(generated,editorHeader);}else generated.remove();
   editorLabel.textContent=parts.mandatory?'Complete este apartado. El texto introducido se incorporará automáticamente al informe Word.':'Redacción complementaria del técnico (opcional)';
   before.hidden=!left.text.trim();before.textContent=left.text;before.style.background=left.pending.length?'#fff3d6':'#f1f5fa';
   after.hidden=!right.text.trim();after.textContent=right.text;after.style.background=right.pending.length?'#fff3d6':'#f1f5fa';
@@ -308,7 +300,14 @@ function mount(host,key,f,legacyKey){
   const sig=signature(result,record,effective);if(record.firma!==sig){record.revisado=false;check.checked=false;}record.firma=sig;
  }
  load(key,'obligatorio').then(t=>{mandatoryTemplate=t;refresh();section.dataset.automaticTextReady='true';}).catch(e=>{status.textContent='No se pudo cargar el texto automático: '+e.message;});
- load(key,'modelo').then(t=>{model=t;modelView.textContent=t;modelPanel.hidden=!t.trim();modelHeader.hidden=!t.trim();modelHeader.style.display=t.trim()?'block':'none';}).catch(e=>{status.textContent=e.message;});
+ load(key,'modelo').then(t=>{
+  if(!section.isConnected)return;
+  modelHelp.hidden=!t.trim();modelHelp.style.display=t.trim()?'inline-flex':'none';
+  // No sustituir textos existentes ni volver a rellenar un apartado borrado por el técnico.
+  if(t.trim()&&!record.modeloInicializado&&!record.revisado&&!String(record.texto||'').trim()&&!String(record.html||'').trim()){
+   rich.setText(t,'');area.value=t;area.dataset.richHtml='';save();refresh();
+  }
+ }).catch(e=>{status.textContent=e.message;});
  function refreshConnected(){if(section.isConnected)refresh();else{host.removeEventListener('input',refreshConnected);host.removeEventListener('change',refreshConnected);}}host.addEventListener('input',refreshConnected);host.addEventListener('change',refreshConnected);
  return section;
 }

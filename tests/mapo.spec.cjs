@@ -17,22 +17,22 @@ for(const units of [1,2]){
   const center=host.locator('[data-text-template="'+(units===1?'centro_unico':'centro')+'"]');
   await expect(center).toHaveCount(1);
   await expect(host.locator('[data-text-template="unidad"]')).toHaveCount(units===1?0:1);
-  const show=center.getByRole('button',{name:'Mostrar texto modelo',exact:true});
-  await expect(show).toBeVisible();
-  await expect(center.getByText('Planta tercera',{exact:false})).toBeHidden();
+  const editor=center.locator('[contenteditable="true"]');
+  await expect(editor).toBeEditable();
+  await expect(editor).toContainText('Planta tercera');
+  await expect(center.getByRole('button',{name:'Mostrar texto modelo',exact:true})).toHaveCount(0);
   await expect(center.getByText('Consultar texto automático del informe (datos del estudio). Este texto se incorporará al informe de forma automática',{exact:true})).toBeVisible();
   const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
-  const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
+  const message=center.getByText('Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
   await expect(message).toBeHidden();
   await help.click();await expect(message).toBeVisible();
   await help.click();await expect(message).toBeHidden();
-  await show.click();
-  await expect(center.getByText('Planta tercera',{exact:false})).toBeVisible();
-  await expect(center.getByText('Planta tercera',{exact:false})).toHaveText(/^Se trata de un edificio/);
+  await expect(editor).toHaveText(/^Se trata de un edificio/);
   await expect(help).toHaveClass('help-trigger');
   await expect(message).toHaveClass('help-popover');
   await expect(help.locator('..')).toHaveClass('step-title-row');
-  await expect(center.getByRole('button',{name:'Copiar texto modelo'})).toBeVisible();
+  await expect(center.getByRole('button',{name:'Copiar texto modelo'})).toHaveCount(0);
+  await expect(center.getByRole('button',{name:'Añadir texto modelo completo'})).toHaveCount(0);
   await expect(host.locator('[data-text-template="instalaciones"]').getByText('Consultar texto automático del informe (datos del estudio)',{exact:false})).toHaveCount(0);
   await page.screenshot({path:info.outputPath('descripciones.png'),fullPage:true});
   expect(errors).toEqual([]);
@@ -55,13 +55,17 @@ for(const units of [1,2]){
   await expect(page.locator('#formContainer [data-text-template="unidad"]')).toHaveCount(units===1?0:1);
   if(units===2){await expect(center.getByRole('heading',{name:'Descripción general del centro'})).toBeVisible();await expect(page.locator('[data-text-template="unidad"]').getByRole('heading',{name:/Descripción específica de la unidad/})).toBeVisible();}
   const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
-  const message=center.getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
+  const message=center.getByText('Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
   await expect(message).toBeHidden();
   await help.click();await expect(message).toBeVisible();
   await page.screenshot({path:info.outputPath('ayuda-real.png'),fullPage:true});
   await help.click();await expect(message).toBeHidden();
-  await center.getByRole('button',{name:'Mostrar texto modelo',exact:true}).click();
-  await expect(center.getByText('Planta tercera',{exact:false})).toHaveText(/^Se trata de un edificio/);
+  const editor=center.locator('[contenteditable="true"]');
+  await expect(editor).toHaveText(/^Se trata de un edificio/);
+  await editor.fill('Descripción adaptada por el técnico');
+  await page.locator('#directAccess').click();
+  await page.locator('.dashboard-card').filter({hasText:units===1?'Descripción del centro':'Descripción del centro y de la unidad'}).click();
+  await expect(editor).toHaveText('Descripción adaptada por el técnico');
   await page.screenshot({path:info.outputPath('modelo-real.png'),fullPage:true});
  });
 }
@@ -131,7 +135,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
    const helps=page.getByRole('button',{name:'Ayuda sobre el texto modelo',exact:true});
    for(let j=0;j<await helps.count();j++){
     const h=helps.nth(j);if(!await h.isVisible())continue;
-    const message=h.locator('..').getByText('Seleccione y copie cualquier fragmento, o añada el ejemplo completo. Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
+    const message=h.locator('..').getByText('Adapte el texto de ejemplo a la empresa evaluada.',{exact:true});
     await expect(message).toBeHidden();
     await h.click();await expect(message).toBeVisible();
     await page.screenshot({path:info.outputPath('ayuda-modulo-'+i+'-'+j+'.png'),fullPage:true});
@@ -145,7 +149,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
   const center=page.locator('[data-text-template="centro_unico"]');
   const help=center.getByRole('button',{name:'Ayuda sobre el texto modelo'});
   await help.click();
-  const model=center.locator('.help-popover').filter({hasText:'Seleccione y copie'});
+  const model=center.locator('.help-popover').filter({hasText:'Adapte el texto de ejemplo a la empresa evaluada.'});
   const standard=page.locator('#reportHelpBox');
   await expect(model).toBeVisible();
   const properties=['backgroundColor','color','fontFamily','fontSize','borderRadius','padding','boxShadow','position'];
@@ -157,8 +161,7 @@ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:39
   expect(box.x+box.width).toBeLessThanOrEqual(viewport.width+1);
   await page.screenshot({path:info.outputPath('ayuda-visual.png'),fullPage:true});
   await help.click();
-  await center.getByRole('button',{name:'Mostrar texto modelo',exact:true}).click();
-  await expect(center.getByText('Planta tercera',{exact:false})).toBeVisible();
+  await expect(center.locator('[contenteditable="true"]')).toContainText('Planta tercera');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   expect(errors).toEqual([]);
  });
