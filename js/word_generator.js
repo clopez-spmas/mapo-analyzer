@@ -1526,7 +1526,7 @@ function fillTemplateTables(xml,f,r){
  if(r.details?.fcSufficient!=null)fcWrite(/^¿TSR\s*[≥>=]+\s*50\s*%\s*NA/i,r.details.fcSufficient?'Sí':'No');
  // Las referencias técnicas y puntuaciones fijas del método se dejan intocadas.
  [ ['fs_elevadores',18,1],['fs_camillas',18,2],['fs_camas3',18,3],
-   ['fa_sabana',21,1],['fa_camas3',21,2] ].forEach(([key,ti,ri])=>set(ti,ri,1,bool(f[key])));
+   ['fa_sabana',21,1],['fa_camas3',21,2] ].forEach(([key,ti,ri])=>set(ti,ri,1,key==='fs_camillas'&&f[key]==='No aplica'?'No aplica':bool(f[key])));
  set(19,1,1,'%LTA = '+pct(ttot[2],ttot[0]+ttot[2]));
  set(19,2,1,(ttot[0]+ttot[2])?bool(ttot[2]/(ttot[0]+ttot[2])>=.9):'');
  set(22,1,1,'%LPA = '+pct(ttot[3],ttot[1]+ttot[3]));

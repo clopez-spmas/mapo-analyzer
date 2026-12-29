@@ -19,7 +19,7 @@ function getStep(){return MAPO_STUDIES[selectedStudy]?.steps?.[mapoCanonicalStep
 function readCombinedFactor(step,validate=false){
  const group=step?.combinedFactor;if(!group)return;
  for(const q of HOSPITALIZACION_QUESTIONS[group]){
-  if(q.type==='yesno'){const checked=document.querySelector('[data-combined-factor="'+group+'"] input[name="'+q.id+'"]:checked');if(checked)formData[q.id]=checked.value==='yes';if(validate&&formData[q.id]===undefined)throw Error('Debe responder: '+q.label);}
+  if(q.type==='yesno'){const checked=document.querySelector('[data-combined-factor="'+group+'"] input[name="'+q.id+'"]:checked');if(checked)formData[q.id]=q.allowNA&&checked.value==='No aplica'?'No aplica':checked.value==='yes';if(validate&&formData[q.id]===undefined)throw Error('Debe responder: '+q.label);}
   else{const input=$('field_'+q.id);if(!input)continue;const raw=input.value.trim();if(validate&&raw==='')throw Error('Debe introducir: '+q.label);if(validate&&Number(raw)<0)throw Error(q.label+' no puede ser negativo.');if(raw!=='')formData[q.id]=Number(raw);}
  }
 }

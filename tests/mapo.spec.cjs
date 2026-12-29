@@ -755,6 +755,12 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  const major=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores'})});
  await major.click();
  await expect(page.getByRole('heading',{name:'Equipos de ayuda mayores',exact:true})).toBeVisible();
+ const camillas=page.locator('input[name="fs_camillas"][value="No aplica"]');
+ await page.locator('[data-question-help="fs_camillas"]').click();
+ await expect(page.locator('#qhelp_fs_camillas')).toHaveText('Contestar únicamente en caso de valorar salas en hospitales.');
+ await page.locator('[data-question-help="fs_camillas"]').click();
+ await camillas.check();
+ expect(await page.evaluate(()=>window.formData.fs_camillas)).toBe('No aplica');
  const eq=page.locator('[data-photo-kind="equipos-registro"]');
  await expect(eq.locator('.mapo-photo-head')).toHaveText('ImagenMarca / modelo');
  await expect(page.locator('[data-photo-kind="equipos"]')).toHaveCount(0);
@@ -774,6 +780,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
   r.piePendiente='Descripción pendiente guardada';
  });
  await page.locator('#directAccess').click();await major.click();
+ await expect(camillas).toBeChecked();
  await expect(page.locator('.mapo-photo-grid')).toHaveCount(1);
  await expect(eq.getByRole('textbox',{name:'Marca / modelo'})).toHaveCount(3);
  for(const [i,value] of ['Grúa modelo A','Foto complementaria guardada','Descripción pendiente guardada'].entries())await expect(eq.getByRole('textbox',{name:'Marca / modelo'}).nth(i)).toHaveValue(value);
