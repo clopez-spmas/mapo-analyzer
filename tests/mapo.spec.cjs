@@ -840,7 +840,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
 });
 
 
-// Recorre todas las entradas reales del panel, incluidas las dos pantallas de baños.
+// Recorre todas las entradas reales del panel, incluido el acceso único a baños.
 for(const units of [1,2]){
  test('Auditoría de títulos y texto automático: '+units+' unidades',async({page})=>{
   test.setTimeout(120000);
@@ -854,9 +854,10 @@ for(const units of [1,2]){
   const expectedKeys=new Set(units===1?['centro_unico','frecuencia']:['centro','unidad','frecuencia']);
   for(let unit=0;unit<units;unit++){
    if(unit)await page.locator('#roomSelector').selectOption(String(unit));
-   await expect(cards).toHaveCount(15);
+   await expect(cards).toHaveCount(14);
+   expect(await cards.locator('.dashboard-number').allTextContents()).toEqual(Array.from({length:14},(_,i)=>String(i+1)));
    const seen=new Set(),sectionsSeen=new Set();
-   for(let i=0;i<15;i++){
+   for(let i=0;i<14;i++){
     const name=await cards.nth(i).locator('strong').innerText();
     seen.add(name);
     await cards.nth(i).click();
@@ -902,6 +903,10 @@ for(const units of [1,2]){
     if(await host.locator('.bath-screen-header').count()){
      await expect(host.locator('.bath-registry-context')).not.toContainText('Tipo de registro:');
      await expect(host.locator('.bath-screen-header h3')).toHaveCount(1);
+     await expect(host.locator('[data-bath-sub]')).toHaveCount(2);
+     await expect(page.locator('#studyDescription')).toContainText('Paso 11 de 14');
+     await host.locator('[data-bath-sub="1"]').click();
+     await expect(page.locator('#studyDescription')).toContainText('Paso 11 de 14');
     }
     if(name.includes('Descripción del centro')){
      await expect(host.locator(':scope > .step-title-row > h3')).toHaveCount(1);
@@ -913,7 +918,7 @@ for(const units of [1,2]){
     await page.locator('#directAccess').click();
     await expect(cards.first()).toBeVisible();
    }
-   expect(seen.size).toBe(15);
+   expect(seen.size).toBe(14);
    expect([...sectionsSeen].sort()).toEqual((units===1?['centro_unico','frecuencia','instalaciones','equipos','menores','sillas','formacion']:['centro','unidad','frecuencia','instalaciones','equipos','menores','sillas','formacion']).sort());
   }
  });
