@@ -18,10 +18,10 @@ function emptyMobilizationData(){return{entries:{},custom:[]};}
 function mobilizationScope(cat,turn){return `${String(cat??'')}_${String(turn??'')}`;}
 function mobilizationData(){if(!formData.mobilizations)formData.mobilizations=emptyMobilizationData();return recoverRetiredMobilizations(formData.mobilizations);}
 const MOB_COLUMNS=[
- {key:'aidedTotal',label:'Totales con ayuda',group:'Totales',kind:'Con ayuda'},
- {key:'manualTotal',label:'Totales sin ayuda',group:'Totales',kind:'Sin ayuda'},
- {key:'aidedPartial',label:'Parciales con ayuda',group:'Parciales',kind:'Con ayuda'},
- {key:'manualPartial',label:'Parciales sin ayuda',group:'Parciales',kind:'Sin ayuda'}
+ {key:'aidedTotal',label:'Totales con ayuda',group:'Totales',kind:'Con ayuda (LTA)'},
+ {key:'manualTotal',label:'Totales sin ayuda',group:'Totales',kind:'Sin ayuda (LTM)'},
+ {key:'aidedPartial',label:'Parciales con ayuda',group:'Parciales',kind:'Con ayuda (LPA)'},
+ {key:'manualPartial',label:'Parciales sin ayuda',group:'Parciales',kind:'Sin ayuda (LPM)'}
 ];
 const MOB_TURNS=['Mañana','Tarde','Noche'];
 const NO_TOTAL=new Set(['bed_turning','sit_to_stand']);

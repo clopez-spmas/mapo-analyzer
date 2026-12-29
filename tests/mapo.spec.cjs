@@ -622,6 +622,7 @@ test('Movilizaciones: cuatro categorías simultáneas por turno y cálculo intac
   console.log('Movilizaciones: turno '+turn);
   await page.locator('[data-mob-turn="'+turn+'"]').click();
   await expect(row.locator('.mob-count')).toHaveCount(4);
+  for(const label of ['LTA','LTM','LPA','LPM'])await expect(page.locator('.mob-turn-table thead th').filter({hasText:label})).toHaveCount(1);
   await expect(page.locator('[data-mob-id]:not([data-custom="true"])')).toHaveCount(15);
   for(const id of ['bed_turning','sit_to_stand']){
    const task=page.locator('[data-mob-id="'+id+'"]');

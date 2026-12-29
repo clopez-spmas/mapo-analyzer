@@ -47,8 +47,8 @@ function taskRows(d,k){
       const aidedPct=groupRatio(stats,i,kind,ratios),pct=role==='aided'?aidedPct:100-aidedPct;
       groups.push('<div class="sim-task-row"><div><strong>'+esc(shift)+' — '+esc(label)+'</strong><label class="sim-number"><input type="number" min="0" max="100" step="0.1" value="'+pct.toFixed(1)+'" data-sim-mob="'+i+'" data-sim-mob-kind="'+kind+'" data-sim-mob-role="'+role+'" data-sim-mob-original="'+pct.toFixed(1)+'" aria-label="'+esc(shift+' '+label+' porcentaje')+'"> %</label></div></div>');
     };
-    if(k==='fs' && total) { add('total','Levantamiento total con ayuda','aided'); add('total','Levantamiento total sin ayuda','manual'); }
-    if(k==='fa' && partial) { add('partial','Levantamiento parcial con ayuda','aided'); add('partial','Levantamiento parcial sin ayuda','manual'); }
+    if(k==='fs' && total) { add('total','Levantamiento total con ayuda (LTA)','aided'); add('total','Levantamiento total sin ayuda (LTM)','manual'); }
+    if(k==='fa' && partial) { add('partial','Levantamiento parcial con ayuda (LPA)','aided'); add('partial','Levantamiento parcial sin ayuda (LPM)','manual'); }
   }); return groups.join('');
 }
 function buildTaskOverrides(d){
@@ -72,7 +72,7 @@ function factor(k,originalF,currentF,d){
     const simulatedTotals=window.MAPOCalculationEngine?.taskTotalsFrom?window.MAPOCalculationEngine.taskTotalsFrom(d):{};
     const originalPct=n(kind==='total'?originalTotals.pLTA:originalTotals.pLPA);
     const simulatedPct=n(kind==='total'?simulatedTotals.pLTA:simulatedTotals.pLPA);
-    const label=kind==='total'?'levantamientos totales auxiliados':'movilizaciones parciales auxiliadas';
+    const label=kind==='total'?'levantamientos totales con equipos de ayuda (LTA)':'levantamientos parciales con equipos de ayuda (LPA)';
     h+=`<p class="sim-factor-trace"><strong>Adecuación por tareas:</strong> ${originalPct.toFixed(1)} % → ${simulatedPct.toFixed(1)} % de ${label} · ${originalPct>=90-1e-9?'Adecuado':'No adecuado'} → <strong>${simulatedPct>=90-1e-9?'Adecuado':'No adecuado'}</strong> (criterio ≥ 90 %)</p>`;
   }
 if(k==='fs')h+='<h4>Equipamiento</h4>'+check('fs_elevadores','Hay suficientes elevadores utilizables',yn(d.fs_elevadores))+check('fs_camillas','Hay suficientes camillas regulables con ayuda para transferencias',yn(d.fs_camillas))+check('fs_camas3','Camas regulables de 3 nodos disponibles para el 100%',yn(d.fs_camas3))+'<h4>Levantamientos totales</h4>'+taskRows(d,'fs');
@@ -97,8 +97,8 @@ function simulationChanges(base,current){
   const out=[],stats=mobilizationGroupStats(base),ratios=current?.simulationMobilizationGroups||{},shifts=['Mañana','Tarde','Noche'];
   shifts.forEach((shift,i)=>['total','partial'].forEach(kind=>{
     const fromA=groupRatio(stats,i,kind,null),key=groupKey(i,kind),toA=ratios[key]!==undefined?n(ratios[key]):fromA,fromM=100-fromA,toM=100-toA;
-    if(Math.abs(toA-fromA)>.001)out.push({path:'mobilizations.'+key+'.aided',from:fromA,to:toA,percent:true,label:shift+' — '+(kind==='total'?'Levantamiento total con ayuda':'Levantamiento parcial con ayuda')});
-    if(Math.abs(toM-fromM)>.001)out.push({path:'mobilizations.'+key+'.manual',from:fromM,to:toM,percent:true,label:shift+' — '+(kind==='total'?'Levantamiento total sin ayuda':'Levantamiento parcial sin ayuda')});
+    if(Math.abs(toA-fromA)>.001)out.push({path:'mobilizations.'+key+'.aided',from:fromA,to:toA,percent:true,label:shift+' — '+(kind==='total'?'Levantamiento total con ayuda (LTA)':'Levantamiento parcial con ayuda (LPA)')});
+    if(Math.abs(toM-fromM)>.001)out.push({path:'mobilizations.'+key+'.manual',from:fromM,to:toM,percent:true,label:shift+' — '+(kind==='total'?'Levantamiento total sin ayuda (LTM)':'Levantamiento parcial sin ayuda (LPM)')});
   })); return out;
 }
 function isPercentPath(path){return /(^|\.)(ff_cobertura|cobertura|coverage|percent|porcentaje)(\.|$)/i.test(path);}
