@@ -703,7 +703,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  await page.locator('[data-room-name="0"]').fill('Centro');
  await page.locator('#roomSetupNext').click();
  const sample={name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')};
- const major=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores y factor de elevación (FS)'})});
+ const major=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores'})});
  await major.click();
  await expect(page.getByRole('heading',{name:'Equipos de ayuda mayores',exact:true})).toBeVisible();
  const eq=page.locator('[data-photo-kind="equipos-registro"]');
@@ -732,7 +732,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  expect(await page.evaluate(()=>window.formData.informeDescriptivo.textosModelo.equipos.fotos)).toEqual([]);
  await page.screenshot({path:info.outputPath('fotos-equipos.png'),fullPage:true});
  await page.locator('#directAccess').click();
- for(const [module,key] of [['Ayudas menores y factor de ayudas menores (FA)','menores'],['Sillas de ruedas (FC)','sillas']]){
+ for(const [module,key] of [['Equipos de ayuda menores','menores'],['Sillas de ruedas (FC)','sillas']]){
   await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:module})}).click();
   const grid=page.locator('[data-photo-kind="'+key+'"]'),empty=grid.locator('[data-photo-empty]');
   await expect(grid).toBeVisible();
