@@ -96,7 +96,9 @@ function read(){
   readCombinedFactor(step);
  }
 }
+function showScreenNumber(){if(selectedStudy!=='hospitalizacion')return;$('studyTitle').textContent=MAPO_STUDIES[selectedStudy].title;$('studyDescription').textContent=`Paso ${mapoScreenNumber(selectedStudy,currentStep)} de ${mapoScreenTotal(selectedStudy)}`;$('progressBar').style.width=`${mapoScreenNumber(selectedStudy,currentStep)/mapoScreenTotal(selectedStudy)*100}%`;}
 function renderDescription(step){
+ showScreenNumber();
  const d=ensure(),multi=(window.MAPOMultiRoom?.state?.rooms?.length||1)>1;
  $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportKey==='organizacion'&&window.MAPOTextTemplates?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
  if(window.MAPOTextTemplates){
@@ -128,6 +130,7 @@ function consolidateMajorEquipmentPhotos(d){
  if(old.length||record.piePendiente){record.fotos=[];delete record.piePendiente;window.MAPOCloseGuard?.markDirty();}
 }
 function renderEquipment(){
+ showScreenNumber();
  const d=ensure();consolidateMajorEquipmentPhotos(d);
  $('formContainer').innerHTML='<div class="step-title-row"><h3>Equipos de ayuda mayores</h3>'+helpMarkup('equipos')+'</div>'+note+
  '<p>Registre cada equipo en la tabla de dos columnas. Incluya la imagen y la marca/modelo de cada equipo. Puede seleccionar un archivo o arrastrar una fotografía al recuadro. No modifica los factores FS ni FA.</p>'+
@@ -185,6 +188,7 @@ function renderEquipment(){
  appendCombinedFactor();
 }
 function renderMinorAidsScreen(){
+ showScreenNumber();
  const d=ensure();
  const host=$('formContainer');
  host.innerHTML='<div class="step-title-row"><h3>Ayudas menores disponibles</h3></div>'+note+renderMinorAids(d);

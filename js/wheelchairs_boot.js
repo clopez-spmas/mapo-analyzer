@@ -5,12 +5,12 @@
     const study=MAPO_STUDIES[selectedStudy],step=study.steps[currentStep];
     if(step && step.custom==='wheelchairs'){
       $('studyTitle').textContent=study.title;
-      $('studyDescription').textContent=`${study.description} · Paso ${currentStep+1} de ${study.steps.length}: ${step.title}`;
+      $('studyDescription').textContent=`${study.description} · Paso ${mapoScreenNumber(selectedStudy,currentStep)} de ${mapoScreenTotal(selectedStudy)}: ${step.title}`;
       renderWheelchairs();
       $('previousStep').hidden=currentStep===0;
       $('nextStep').hidden=currentStep===study.steps.length-1;
       $('calculate').hidden=currentStep!==study.steps.length-1;
-      $('progressBar').style.width=`${(currentStep+1)/study.steps.length*100}%`;
+      $('progressBar').style.width=`${mapoScreenNumber(selectedStudy,currentStep)/mapoScreenTotal(selectedStudy)*100}%`;
       return;
     }
     return originalRenderStep();

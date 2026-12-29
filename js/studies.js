@@ -33,3 +33,7 @@ const EXTRA_MAPO_TASKS=[{id:'cama_ducha',label:'Cama → silla de ducha / baño'
 // Mantener los índices históricos de los archivos JSON; navegar solo por las pantallas visibles.
 function mapoCanonicalStep(study,index){return MAPO_STUDIES[study]?.steps?.[index]?.mergedInto??index;}
 function mapoAdjacentStep(study,index,direction){const steps=MAPO_STUDIES[study]?.steps||[];let next=mapoCanonicalStep(study,index)+direction;while(next>=0&&next<steps.length&&steps[next].mergedInto!=null)next+=direction;return Math.max(0,Math.min(steps.length-1,next));}
+
+// Numeración de presentación independiente de los índices guardados en el estudio.
+function mapoScreenNumber(study,index,bathKind){const steps=MAPO_STUDIES[study]?.steps||[],canonical=mapoCanonicalStep(study,index);let number=0;for(let i=0;i<=canonical&&i<steps.length;i++){const step=steps[i];if(step.mergedInto!=null)continue;number++;if(study==='hospitalizacion'&&step.title==='Factor ambiente — baños'&&(i<canonical||bathKind==='wc'))number++;}return number;}
+function mapoScreenTotal(study){const steps=MAPO_STUDIES[study]?.steps||[];return mapoScreenNumber(study,steps.length-1,'wc');}

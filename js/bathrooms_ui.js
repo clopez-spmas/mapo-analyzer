@@ -101,6 +101,7 @@
   function renderBathScreen(kind){
     const container=document.getElementById('formContainer');
     const title=titleFor(kind);
+    document.getElementById('studyDescription').textContent=`${MAPO_STUDIES[selectedStudy].description} · Paso ${mapoScreenNumber(selectedStudy,currentStep,kind)} de ${mapoScreenTotal(selectedStudy)}: ${title}`;
     container.innerHTML=`<div class="bath-screen-header"><div><h3>${title}</h3><p>${kind==='bath'?'Registre aquí exclusivamente los baños destinados a la higiene del paciente.':'Registre aquí exclusivamente los baños con WC.'}</p></div><div class="bath-screen-step">${kind==='bath'?'Pantalla 1 de 2':'Pantalla 2 de 2'}</div></div><div class="bath-screen-tabs"><button type="button" class="secondary ${kind==='bath'?'active':''}" data-bath-sub="0">Baños para higiene</button><button type="button" class="secondary ${kind==='wc'?'active':''}" data-bath-sub="1">Baños con WC</button></div><div id="bathRegistryHost">${renderRegistry(kind)}</div>${kind==='bath'?renderHygieneAids():''}${kind==='wc'?'<div class="bath-famb-note">El cálculo completo de Famb se realizará cuando también esté disponible PMH.</div><div class="partial-factor-box"><button type="button" class="secondary" id="bathPartialFamb">Cálculo parcial de Famb</button><div id="partial_famb" class="schedule-preview" hidden></div></div>':''}`;
 
     container.querySelectorAll('[data-bath-lateral-help]').forEach(btn=>btn.onclick=()=>window.MAPODialog.alert("Es suficiente disponer de un espacio lateral libre de al menos 80 cm (≥ 80 cm) en uno de los lados del inodoro para permitir el acercamiento de una silla de ruedas o realizar una transferencia lateral."));
@@ -127,14 +128,13 @@
     document.getElementById('previousStep').hidden=currentStep===0;
     document.getElementById('nextStep').hidden=false;
     document.getElementById('calculate').hidden=true;
-    document.getElementById('progressBar').style.width=`${(currentStep+1)/MAPO_STUDIES[selectedStudy].steps.length*100}%`;
+    document.getElementById('progressBar').style.width=`${mapoScreenNumber(selectedStudy,currentStep,kind)/mapoScreenTotal(selectedStudy)*100}%`;
   }
 
   window.MAPOBathrooms={selectKind:kind=>{bathSubStep=kind==='wc'?1:0;if(isBathModule())renderBathScreen(bathSubStep===0?'bath':'wc');}};
   window.renderStep=function(){
     if(isBathModule()){
       document.getElementById('studyTitle').textContent=MAPO_STUDIES[selectedStudy].title;
-      document.getElementById('studyDescription').textContent=`${MAPO_STUDIES[selectedStudy].description} · Paso ${currentStep+1} de ${MAPO_STUDIES[selectedStudy].steps.length}: Factor ambiente — baños`;
       renderBathScreen(bathSubStep===0?'bath':'wc');return;
     }
     originalRender();
