@@ -37,6 +37,7 @@ window.HOSPITALIZACION_QUESTIONS = window.HOSPITALIZACION_QUESTIONS || {
 (function(){
   'use strict';
   const qs=()=>HOSPITALIZACION_QUESTIONS.ff;
+  const courseHelp='La formación debe ser teórico-práctica, con una duración mínima de 6 horas: 3 horas teóricas y 3 horas prácticas, dedicadas al uso de equipos de ayuda.';
   const isBool=v=>v===true||v===false;
   const number=v=>v==null||v===''||!Number.isFinite(Number(v))||Number(v)<0?null:Number(v);
   const count=v=>{const n=number(v);return Number.isSafeInteger(n)?n:null;};
@@ -94,7 +95,7 @@ window.HOSPITALIZACION_QUESTIONS = window.HOSPITALIZACION_QUESTIONS || {
     }
   }
   function render(f,renderQuestion){
-    const v=view(f),items=qs().map(q=>'<div data-ff-question="'+q.id+'"'+(visible(q.id,v)?'':' hidden')+'>'+renderQuestion({...q,value:v[q.id]})+'</div>');
+    const v=view(f),items=qs().map(q=>'<div data-ff-question="'+q.id+'"'+(visible(q.id,v)?'':' hidden')+'>'+renderQuestion({...q,value:v[q.id],help:q.id==='ff_curso_caracteristicas'?courseHelp:q.help})+'</div>');
     return '<div id="ffQuestions"><h4>Formación</h4><div class="question-list">'+items.slice(0,5).join('')+'</div><h4>Información y entrenamiento</h4><div class="question-list">'+items.slice(5).join('')+'</div><p id="ffValidation" role="status" hidden></p></div>';
   }
   function read(host){
@@ -123,6 +124,8 @@ window.HOSPITALIZACION_QUESTIONS = window.HOSPITALIZACION_QUESTIONS || {
   }
   function bind(host,f){
     const box=host.querySelector('#ffQuestions');if(!box)return;
+    const help=box.querySelector('[data-question-help="ff_curso_caracteristicas"]');
+    if(help){help.setAttribute('aria-label','Ayuda sobre los requisitos de la formación');help.setAttribute('aria-haspopup','dialog');help.onclick=()=>window.MAPODialog.alert(courseHelp,'6 horas');}
     const update=(edited=false)=>{
       const v=read(host);
       for(const el of box.querySelectorAll('[data-ff-question]'))el.hidden=!visible(el.dataset.ffQuestion,v);
