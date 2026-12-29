@@ -91,7 +91,7 @@
   }
 
   function meanLocalRoom(xs){
-    const roomFields=[['between',2],['foot',2],['bedSection',1],['underbed',2],['chairHeight',.5]];let n=0,t=0;
+    const roomFields=[['between',2],['foot',2],['bedSection',1],['underbed',1],['chairHeight',.5]];let n=0,t=0;
     xs.forEach(x=>{const u=Number(x.units||0);if(u>0){n+=u;t+=u*roomFields.reduce((s,[f,p])=>s+(x[f]===true?p:0),0);}});
     return n?t/n:null;
   }

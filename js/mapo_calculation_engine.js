@@ -67,7 +67,7 @@
   }
   const BATH_FIELDS=[['space',2],['door',1],['obstacles',1]];
   const WC_FIELDS=[['space',2],['height',1],['bar',1],['door',1],['lateral',1]];
-  const ROOM_FIELDS=[['between',2],['foot',2],['bedSection',1],['underbed',2],['chairHeight',.5]];
+  const ROOM_FIELDS=[['between',2],['foot',2],['bedSection',1],['underbed',1],['chairHeight',.5]];
 
   function wheelchairData(data){
     /* Fuente única: módulo Sillas de ruedas (formData.wheelchairs). */

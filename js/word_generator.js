@@ -1462,7 +1462,7 @@ function fillTemplateTables(xml,f,r){
   [/Espacio entre cama/i,'between',2],
   [/Espacio libre.*pies/i,'foot',2],
   [/Cama inadecuada/i,'bedSection',1],
-  [/Espacio.*(?:cama.*suelo|suelo.*cama)/i,'underbed',2],
+  [/Espacio.*(?:cama.*suelo|suelo.*cama)/i,'underbed',1],
   [/Altura del asiento/i,'chairHeight',0.5]
  ];
  for(let page=0;page<roomPages;page++){
@@ -1492,7 +1492,7 @@ function fillTemplateTables(xml,f,r){
    cc.slice(-7,-1).forEach((tc,j)=>write(tc,part[j]?fn(part[j]):''));
    return row;
   };
-  for(const [re,key] of roomCriteria)fillRow(re,x=>x[key]===true?'X':x[key]===false?'—':'');
+  for(const [re,key,weight] of roomCriteria){const row=fillRow(re,x=>x[key]===true?'X':x[key]===false?'—':'');if(key==='underbed'){const cc=cells(row);if(cc.length>=9)write(cc[cc.length-8],String(weight));}}
   fillRow(/Presencia de obstáculos fijos/i,x=>x.observations??'');
   fillRow(/Altura.*cama fija/i,x=>x.bedHeight??'');
   fillRow(/Barras laterales inadecuadas/i,x=>x.sideRails??'');
@@ -1500,11 +1500,11 @@ function fillTemplateTables(xml,f,r){
   fillRow(/Cama sin ruedas/i,x=>x.noWheels??'');
   const unitsRow=fillRow(/Unidades:.*habitaciones/i,x=>x.units??'');
   const scoreRow=fillRow(/Puntuaci[oó]n por tipo de habitaci[oó]n/i,x=>num(
-   (x.between===true?2:0)+(x.foot===true?2:0)+(x.bedSection===true?1:0)+(x.underbed===true?2:0)+(x.chairHeight===true?0.5:0)
+   (x.between===true?2:0)+(x.foot===true?2:0)+(x.bedSection===true?1:0)+(x.underbed===true?1:0)+(x.chairHeight===true?0.5:0)
   ));
   const last=page===roomPages-1;
   const totalUnits=rooms.reduce((n,x)=>n+Number(x.units||0),0);
-  const totalScore=rooms.reduce((n,x)=>n+Number(x.units||0)*((x.between===true?2:0)+(x.foot===true?2:0)+(x.bedSection===true?1:0)+(x.underbed===true?2:0)+(x.chairHeight===true?0.5:0)),0);
+  const totalScore=rooms.reduce((n,x)=>n+Number(x.units||0)*((x.between===true?2:0)+(x.foot===true?2:0)+(x.bedSection===true?1:0)+(x.underbed===true?1:0)+(x.chairHeight===true?0.5:0)),0);
   if(cells(unitsRow).length)write(cells(unitsRow).at(-1),last?num(totalUnits):'');
   if(cells(scoreRow).length)write(cells(scoreRow).at(-1),last?num(totalScore):'');
   const description=part.map((x,j)=>'Tipo '+typeLetter(page*roomCapacity+j)+': '+(x.description||'Sin descripción')).join('  |  ');
@@ -1837,7 +1837,7 @@ function dynamicData(f,r,sim){
  const registry=(items,criteria,other)=>(items||[]).filter(e=>Number(e.units)>0).map(e=>({descripcion:e.description,unidades:e.units,ponderada:Number(e.units)*criteria.reduce((s,[k,,weight])=>s+(e[k]===true?weight:0),0),...Object.fromEntries(criteria.map(([k,label])=>[label,dynamicPoint(e[k])])),...other(e)}));
  a.banos_higiene=registry(f.bathTypes,[['space','espacio',2],['door','puerta',1],['obstacles','obstaculos',1]],e=>({apertura:dynamicYes(e.doorInward),ducha:dynamicYes(e.shower),banera:dynamicYes(e.fixedBathtub)}));
  a.banos_wc=registry(f.wcTypes,[['space','espacio',2],['height','altura',1],['bar','barra',1],['door','puerta',1],['lateral','lateral',1]],e=>({apertura:dynamicYes(e.doorInward)}));
- a.habitaciones=registry(f.roomTypes,[['between','entre',2],['foot','pies',2],['bedSection','seccion',1],['underbed','bajo',2],['chairHeight','sillon',.5]],e=>({obstaculos:dynamicYes(e.observations),altura_fija:dynamicYes(e.bedHeight),barras:dynamicYes(e.sideRails),puerta:dynamicYes(e.doorWidth),sin_ruedas:dynamicYes(e.noWheels)}));
+ a.habitaciones=registry(f.roomTypes,[['between','entre',2],['foot','pies',2],['bedSection','seccion',1],['underbed','bajo',1],['chairHeight','sillon',.5]],e=>({obstaculos:dynamicYes(e.observations),altura_fija:dynamicYes(e.bedHeight),barras:dynamicYes(e.sideRails),puerta:dynamicYes(e.doorWidth),sin_ruedas:dynamicYes(e.noWheels)}));
  // Identificadores y leyendas por unidad, en el mismo orden que las fichas.
  const typeLetter=index=>{let n=index+1,out='';while(n>0){n--;out=String.fromCharCode(65+n%26)+out;n=Math.floor(n/26);}return out;};
  for(const k of ['sillas','banos_higiene','banos_wc','habitaciones']){
