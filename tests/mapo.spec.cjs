@@ -703,7 +703,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  await page.locator('[data-room-name="0"]').fill('Centro');
  await page.locator('#roomSetupNext').click();
  const sample={name:'prueba.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')};
- const major=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores disponibles'})});
+ const major=page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:'Equipos de ayuda mayores y factor de elevación (FS)'})});
  await major.click();
  await expect(page.getByRole('heading',{name:'Equipos de ayuda mayores',exact:true})).toBeVisible();
  const eq=page.locator('[data-photo-kind="equipos-registro"]');
@@ -732,7 +732,7 @@ test('Fotografías: registro único en equipos mayores y aspecto común en menor
  expect(await page.evaluate(()=>window.formData.informeDescriptivo.textosModelo.equipos.fotos)).toEqual([]);
  await page.screenshot({path:info.outputPath('fotos-equipos.png'),fullPage:true});
  await page.locator('#directAccess').click();
- for(const [module,key] of [['Ayudas menores disponibles','menores'],['Sillas de ruedas (FC)','sillas']]){
+ for(const [module,key] of [['Ayudas menores y factor de ayudas menores (FA)','menores'],['Sillas de ruedas (FC)','sillas']]){
   await page.locator('.dashboard-card').filter({has:page.locator('strong',{hasText:module})}).click();
   const grid=page.locator('[data-photo-kind="'+key+'"]'),empty=grid.locator('[data-photo-empty]');
   await expect(grid).toBeVisible();
@@ -798,9 +798,9 @@ for(const units of [1,2]){
   const expectedKeys=new Set(units===1?['centro_unico','frecuencia']:['centro','unidad','frecuencia']);
   for(let unit=0;unit<units;unit++){
    if(unit)await page.locator('#roomSelector').selectOption(String(unit));
-   await expect(cards).toHaveCount(17);
+   await expect(cards).toHaveCount(15);
    const seen=new Set(),sectionsSeen=new Set();
-   for(let i=0;i<17;i++){
+   for(let i=0;i<15;i++){
     const name=await cards.nth(i).locator('strong').innerText();
     seen.add(name);
     await cards.nth(i).click();
@@ -857,7 +857,7 @@ for(const units of [1,2]){
     await page.locator('#directAccess').click();
     await expect(cards.first()).toBeVisible();
    }
-   expect(seen.size).toBe(17);
+   expect(seen.size).toBe(15);
    expect([...sectionsSeen].sort()).toEqual((units===1?['centro_unico','frecuencia','instalaciones','equipos','menores','sillas','formacion']:['centro','unidad','frecuencia','instalaciones','equipos','menores','sillas','formacion']).sort());
   }
  });
