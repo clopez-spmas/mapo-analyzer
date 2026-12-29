@@ -24,7 +24,7 @@ const MOB_COLUMNS=[
  {key:'manualPartial',label:'Parciales sin ayuda',group:'Parciales',kind:'Sin ayuda'}
 ];
 const MOB_TURNS=['Mañana','Tarde','Noche'];
-const NO_MANUAL_TOTAL=new Set(['head_bed','bed_turning','sit_to_stand','reposition_chair','move_up_bed']);
+const NO_TOTAL=new Set(['head_bed','bed_turning','sit_to_stand','reposition_chair','move_up_bed']);
 function mobEscape(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function customForTurn(d,turn){
  return (d.custom||[]).filter(x=>{
@@ -40,7 +40,7 @@ function mobTable(turn,d){
  const cells=(e,name,id)=>MOB_COLUMNS.map(({key,label})=>{
   const value=Number(e?.[key]?.[turn]||0);
   // No permitir nuevos datos en las casillas no aplicables, sin borrar datos históricos.
-  const content=key==='manualTotal'&&NO_MANUAL_TOTAL.has(id)?(value>0?`<span title="Dato anterior conservado en los cálculos">${value} (dato anterior)</span>`:'<span>No aplica</span>'):mobInput(key,turn,value,name,label);
+  const content=(key==='manualTotal'||key==='aidedTotal')&&NO_TOTAL.has(id)?(value>0?`<span title="Dato anterior conservado en los cálculos">${value} (dato anterior)</span>`:'<span>No aplica</span>'):mobInput(key,turn,value,name,label);
   return `<td data-mob-column="${label}">${content}</td>`;
  }).join('');
  const rows=regular.map(x=>`<tr data-mob-id="${x.id}"><th scope="row"><div class="mob-task-name">${x.name}</div></th>${cells(d.entries[x.id],x.name,x.id)}</tr>`).join('');
